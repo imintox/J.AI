@@ -6,6 +6,7 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 
 ## Features
 - Chat UI with history, search, pinning, Markdown, tables, code blocks (copy, download, HTML preview)
+- Message queue: keep typing while a reply is generating; queued messages send in order, or use Send now
 - Model library: one-click installs grouped by task, live download progress, and a GPU fit check
 - Think toggle and response styles (Normal, Concise, Explanatory, Coding, Creative, Precise)
 - Built-in tools: web search and page reading, calculator, JavaScript sandbox, memory, Python (asks first)
@@ -22,6 +23,7 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Artifacts gallery: every page, image and long code block made in your chats
 - Plugins: slash-command skills (built-in and your own) and one-click MCP connectors
 - Scheduled tasks: prompts that run on a schedule, with web search, delivered as new chats
+- Themes: six color themes, a custom accent color, light mode, and a backdrop image behind the conversation
 - Settings: profile and preferences, dark/light/system theme, context length, keep-alive, Ollama speed settings
 - Speed: models preload on start and stay loaded, auto context length based on VRAM, thinking off unless asked
 
@@ -29,11 +31,14 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 Get the latest `J.AI-Setup.exe` from the [Releases](../../releases/latest) page. Windows may show "Windows protected your PC" because the exe isn't code-signed: click **More info → Run anyway**. `SHA256SUMS.txt` in each release lets you check the download.
 
 ## Install
-Run `J.AI-Setup.exe`. It installs J.AI for your Windows account (no admin needed), adds shortcuts and an uninstaller, and offers to install Ollama (required) plus Node.js and Python (optional, for MCP servers and the Python tool).
+Run `J.AI-Setup.exe`. It installs J.AI for your Windows account (no admin needed), adds shortcuts and an uninstaller, then runs a system check: Ollama (required), Node.js, uv, Python and Git (optional tools), your browser, graphics card and free disk space. It offers to install whatever is missing, starts Ollama, and offers a starter model if none is installed. The same check is in Settings → About.
 
 Or run the portable `J.AI.exe` directly; it needs Ollama installed and running.
 
 Chats, memory, paired devices and MCP config are stored in `%APPDATA%\J.AI`.
+
+## Updates
+J.AI checks this repo's latest release when it starts. If a newer version exists it offers **Update now**, downloads `J.AI-Setup.exe`, checks it against `SHA256SUMS.txt`, and installs it. Portable copies get a link to the download page instead.
 
 ## Running and removing
 - Closing the window keeps J.AI in the system tray. Click the tray icon to reopen; right-click → **Quit** to close it fully.

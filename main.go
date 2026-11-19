@@ -135,6 +135,7 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 	mux.HandleFunc("/jai/size", guard(sizeHandler))
 	mux.HandleFunc("/jai/state", guard(stateHandler))
 	mux.HandleFunc("/jai/tasks", guard(tasksHandler))
+	mux.HandleFunc("/jai/update", guard(func(w http.ResponseWriter, r *http.Request) { updateHandler(w, r, remote) }))
 	mux.HandleFunc("/jai/comfy/", guard(comfyHandler))
 	mux.HandleFunc("/jai/mcp", guard(func(w http.ResponseWriter, r *http.Request) {
 		if remote && r.Method != http.MethodGet {

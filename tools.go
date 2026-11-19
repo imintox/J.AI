@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.6.0"
+const appVersion = "1.10.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -431,6 +431,8 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		Old     string            `json:"old_text"`
 		New     string            `json:"new_text"`
 		Command string            `json:"command"`
+		Start   int               `json:"start_line"`
+		End     int               `json:"end_line"`
 	}
 	json.Unmarshal(req.Args, &a)
 	var text string
@@ -445,7 +447,7 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 	case "http_request":
 		text, err = httpRequest(a.Method, a.URL, a.Headers, a.Body)
 	case "list_files", "read_file", "write_file", "edit_file", "search_files", "run_command":
-		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command)
+		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command, a.Start, a.End)
 	default:
 		err = errors.New("unknown tool")
 	}
@@ -466,6 +468,9 @@ func infoHandler(w http.ResponseWriter, r *http.Request, remote bool) {
 		"remote":     remote,
 		"allowTools": !remote || remoteAllowsTools(),
 		"version":    appVersion,
+		"node":       hasTool("node"),
+		"uv":         hasTool("uvx") || hasTool("uv"),
+		"git":        hasTool("git"),
 		"installed":  !remote && uninstallerPath() != "",
 		"tray":       runtime.GOOS == "windows",
 	})
@@ -491,3 +496,5 @@ func optimizeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{"ok": true})
 }
+
+func hasTool(name string) bool { _, err := exec.LookPath(name); return err == nil }

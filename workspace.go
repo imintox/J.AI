@@ -68,7 +68,7 @@ func isText(b []byte) bool {
 	return !strings.ContainsRune(string(b), 0) && utf8.Valid(b) || len(b) == 0
 }
 
-func wsTool(name, root, path, content, oldText, newText, query, command string) (string, error) {
+func wsTool(name, root, path, content, oldText, newText, query, command string, startLine, endLine int) (string, error) {
 	root, p, err := wsResolve(root, path)
 	if err != nil {
 		return "", err
@@ -112,6 +112,29 @@ func wsTool(name, root, path, content, oldText, newText, query, command string) 
 		}
 		if !isText(b) {
 			return "", errors.New(rel(p) + " is not a text file")
+		}
+		if startLine > 0 || endLine > 0 || len(b) > 60000 {
+			lines := strings.Split(string(b), "\n")
+			if startLine < 1 {
+				startLine = 1
+			}
+			if endLine < startLine || endLine > len(lines) {
+				endLine = len(lines)
+			}
+			if startLine > len(lines) {
+				return "", fmt.Errorf("%s has only %d lines", rel(p), len(lines))
+			}
+			var sb strings.Builder
+			last := startLine - 1
+			for i := startLine - 1; i < endLine && sb.Len() < 60000; i++ {
+				sb.WriteString(lines[i] + "\n")
+				last = i + 1
+			}
+			note := fmt.Sprintf("[%s: lines %d-%d of %d]\n", rel(p), startLine, last, len(lines))
+			if last < endLine || (startLine == 1 && last < len(lines)) {
+				note = fmt.Sprintf("[%s: lines %d-%d of %d. Read more with start_line=%d]\n", rel(p), startLine, last, len(lines), last+1)
+			}
+			return note + sb.String(), nil
 		}
 		if len(b) > 60000 {
 			return string(b[:60000]) + "\n…[truncated, file is " + fmt.Sprint(len(b)) + " bytes]", nil

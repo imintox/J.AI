@@ -6,7 +6,10 @@ package main
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,7 +25,7 @@ var app []byte
 
 const (
 	appName   = "J.AI"
-	version   = "1.6.0"
+	version   = "1.10.0"
 	publisher = "imintox"
 	regKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\J.AI`
 
@@ -185,45 +188,17 @@ func install(silent bool) {
 		if !ollamaInstalled() {
 			installOllama()
 		}
-		hidden(exec.Command(exe)).Start()
+		ensureOllamaRunning()
+		launch(exe)
 		return
 	}
 	msg := "J.AI is installed. You'll find it in the Start menu and on your desktop."
 	if scErr != nil {
 		msg = "J.AI is installed, but the shortcuts couldn't be created. You can run it from:\n" + exe
 	}
-	// Requirements
-	if !ollamaInstalled() {
-		if box(msg+"\n\nJ.AI needs Ollama to run AI models, and it isn't installed yet.\n\nDownload and install Ollama now? (about 1.7 GB, a window will show progress)", mbYesNo) == idYes {
-			installOllama()
-			if !ollamaInstalled() {
-				box("Ollama didn't finish installing. You can get it from ollama.com/download, then open J.AI.", mbWarn)
-				openURL("https://ollama.com/download/windows")
-			}
-		}
-		msg = "Setup is complete."
-	}
-	var extras []string
-	if !hasCmd("node") {
-		extras = append(extras, "Node.js (for MCP servers)")
-	}
-	if !hasPython() {
-		extras = append(extras, "Python (for the Run Python tool)")
-	}
-	if len(extras) > 0 && hasCmd("winget") {
-		if box("Optional extras for J.AI's tools are missing:\n\n  • "+strings.Join(extras, "\n  • ")+"\n\nInstall them now? J.AI works without them.", mbYesNo|mbSecond) == idYes {
-			var cmds []string
-			if !hasCmd("node") {
-				cmds = append(cmds, wingetCmd("OpenJS.NodeJS.LTS"))
-			}
-			if !hasPython() {
-				cmds = append(cmds, wingetCmd("Python.Python.3.12"))
-			}
-			console("J.AI Setup - installing extras", strings.Join(cmds, " & "))
-		}
-	}
+	msg = checkRequirements(msg)
 	if box(msg+"\n\nOpen J.AI now?", mbYesNo) == idYes {
-		exec.Command(exe).Start()
+		launch(exe)
 	}
 }
 
@@ -295,4 +270,176 @@ func fail(silent bool, err error) {
 		box("Setup couldn't finish:\n\n"+err.Error(), mbWarn)
 	}
 	os.Exit(1)
+}
+
+// launch starts J.AI through Explorer so it sees a fresh PATH (tools installed a moment ago are found).
+func launch(exe string) {
+	if exec.Command("explorer.exe", exe).Start() != nil {
+		exec.Command(exe).Start()
+	}
+}
+
+type requirement struct {
+	name, why, winget string
+	have, required    bool
+}
+
+func ollamaExe() string {
+	for _, p := range []string{
+		filepath.Join(os.Getenv("LOCALAPPDATA"), `Programs\Ollama\ollama.exe`),
+		filepath.Join(os.Getenv("ProgramFiles"), `Ollama\ollama.exe`),
+	} {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return "ollama"
+}
+
+func ollamaGet(path string, v any) bool {
+	resp, err := (&http.Client{Timeout: 3 * time.Second}).Get("http://127.0.0.1:11434" + path)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if v != nil {
+		json.NewDecoder(resp.Body).Decode(v)
+	}
+	return resp.StatusCode == 200
+}
+
+func ensureOllamaRunning() bool {
+	if ollamaGet("/api/version", nil) {
+		return true
+	}
+	app := filepath.Join(filepath.Dir(ollamaExe()), "ollama app.exe")
+	if _, err := os.Stat(app); err == nil {
+		exec.Command(app).Start()
+	} else {
+		hidden(exec.Command(ollamaExe(), "serve")).Start()
+	}
+	for i := 0; i < 20; i++ {
+		time.Sleep(time.Second)
+		if ollamaGet("/api/version", nil) {
+			return true
+		}
+	}
+	return false
+}
+
+func freeDiskGB(dir string) float64 {
+	var free uint64
+	p, _ := syscall.UTF16PtrFromString(dir)
+	r, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetDiskFreeSpaceExW").Call(uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&free)), 0, 0)
+	if r == 0 {
+		return -1
+	}
+	return float64(free) / (1 << 30)
+}
+
+func gpuLine() string {
+	out, err := hidden(exec.Command("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader")).Output()
+	if err != nil || len(out) == 0 {
+		return "not detected (models will run on the CPU, which is slow)"
+	}
+	return strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
+}
+
+func hasBrowser() bool {
+	for _, p := range []string{
+		filepath.Join(os.Getenv("ProgramFiles(x86)"), `Microsoft\Edge\Application\msedge.exe`),
+		filepath.Join(os.Getenv("ProgramFiles"), `Microsoft\Edge\Application\msedge.exe`),
+		filepath.Join(os.Getenv("ProgramFiles"), `Google\Chrome\Application\chrome.exe`),
+		filepath.Join(os.Getenv("ProgramFiles(x86)"), `Google\Chrome\Application\chrome.exe`),
+		filepath.Join(os.Getenv("LOCALAPPDATA"), `Google\Chrome\Application\chrome.exe`),
+	} {
+		if _, err := os.Stat(p); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// checkRequirements shows what J.AI needs, installs what the user agrees to, makes sure
+// Ollama is running, and offers a starter model. Returns the closing message.
+func checkRequirements(done string) string {
+	reqs := []requirement{
+		{"Ollama", "runs the AI models (required)", "Ollama.Ollama", ollamaInstalled(), true},
+		{"Node.js", "for most MCP connectors", "OpenJS.NodeJS.LTS", hasCmd("node"), false},
+		{"uv", "for the Git and Time connectors", "astral-sh.uv", hasCmd("uv") || hasCmd("uvx"), false},
+		{"Python", "for the Run Python tool", "Python.Python.3.12", hasPython(), false},
+		{"Git", "for coding projects", "Git.Git", hasCmd("git"), false},
+	}
+	var sb strings.Builder
+	sb.WriteString(done + "\n\nSystem check:\n")
+	missing, needOllama := 0, false
+	for _, r := range reqs {
+		mark := "OK        "
+		if !r.have {
+			mark = "MISSING   "
+			missing++
+			if r.required {
+				needOllama = true
+			}
+		}
+		sb.WriteString("  " + mark + r.name + " - " + r.why + "\n")
+	}
+	if hasBrowser() {
+		sb.WriteString("  OK        Edge or Chrome - shows the J.AI window\n")
+	} else {
+		sb.WriteString("  MISSING   Edge or Chrome - J.AI will open in your default browser instead\n")
+	}
+	sb.WriteString("\nGraphics card: " + gpuLine())
+	if gb := freeDiskGB(installDir()); gb >= 0 {
+		sb.WriteString(fmt.Sprintf("\nFree disk space: %.0f GB", gb))
+		if gb < 25 {
+			sb.WriteString(" (low: AI models need 5 to 20 GB each)")
+		}
+	}
+	if missing == 0 {
+		box(sb.String()+"\n\nEverything J.AI needs is installed.", mbInfo)
+	} else {
+		winget := hasCmd("winget")
+		q := "\n\nInstall the missing items now?\n\nYes = install everything missing\nNo = install only what is required\nCancel = install nothing"
+		if !winget {
+			q += "\n\n(Windows' app installer, winget, wasn't found, so only Ollama can be installed automatically.)"
+		}
+		choice := box(sb.String()+q, 0x3|0x20)
+		if choice == idYes || choice == 7 {
+			if needOllama {
+				installOllama()
+				if !ollamaInstalled() {
+					box("Ollama didn't finish installing. Get it from ollama.com/download, then open J.AI.", mbWarn)
+					openURL("https://ollama.com/download/windows")
+				}
+			}
+			if choice == idYes && winget {
+				var cmds []string
+				for _, r := range reqs[1:] {
+					if !r.have {
+						cmds = append(cmds, "echo. & echo Installing "+r.name+"... & "+wingetCmd(r.winget))
+					}
+				}
+				if len(cmds) > 0 {
+					console("J.AI Setup - installing tools", strings.Join(cmds, " & "))
+				}
+			}
+		}
+	}
+	if !ollamaInstalled() {
+		return "J.AI is installed, but it can't run models until Ollama is installed."
+	}
+	if !ensureOllamaRunning() {
+		return "J.AI is installed. Ollama didn't start by itself, so open Ollama from the Start menu first."
+	}
+	var tags struct {
+		Models []struct{ Name string } `json:"models"`
+	}
+	ollamaGet("/api/tags", &tags)
+	if len(tags.Models) == 0 {
+		if box("No AI model is installed yet.\n\nDownload a starter model now? (Gemma 4 12B, several GB. A window shows the progress.)\n\nYou can also choose models later in J.AI under Models.", mbYesNo) == idYes {
+			console("J.AI Setup - downloading a starter model", `"`+ollamaExe()+`" pull gemma4:12b`)
+		}
+	}
+	return "Setup is complete."
 }
