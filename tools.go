@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.5.0"
+const appVersion = "1.6.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -466,6 +466,8 @@ func infoHandler(w http.ResponseWriter, r *http.Request, remote bool) {
 		"remote":     remote,
 		"allowTools": !remote || remoteAllowsTools(),
 		"version":    appVersion,
+		"installed":  !remote && uninstallerPath() != "",
+		"tray":       runtime.GOOS == "windows",
 	})
 }
 

@@ -22,7 +22,7 @@ var app []byte
 
 const (
 	appName   = "J.AI"
-	version   = "1.5.0"
+	version   = "1.6.0"
 	publisher = "imintox"
 	regKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\J.AI`
 
@@ -75,6 +75,7 @@ func main() {
 
 func closeApp() {
 	run("taskkill.exe", "/IM", "J.AI.exe", "/F")
+	run("taskkill.exe", "/IM", "Lantern.exe", "/F")
 	time.Sleep(600 * time.Millisecond)
 }
 
@@ -136,11 +137,15 @@ func install(silent bool) {
 		if err == nil {
 			verb = "Update"
 		}
-		if box(verb+" J.AI on this PC?\n\nLocation: "+dir+"\n\nShortcuts will be added to the Start menu and desktop. If J.AI is open, it will be closed first. Your chats are kept.", mbYesNo) != idYes {
+		if box(verb+" J.AI on this PC?\n\nLocation: "+dir+"\n\nShortcuts will be added to the Start menu and desktop. Any older copy is closed and replaced. Your chats are kept.", mbYesNo) != idYes {
 			return
 		}
 	}
 	closeApp()
+	// Remove older copies: the previous install's files and the retired Lantern build's leftovers.
+	os.Remove(exe)
+	os.Remove(filepath.Join(dir, "uninstall.exe"))
+	os.RemoveAll(filepath.Join(os.Getenv("LOCALAPPDATA"), "Lantern"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fail(silent, err)
 	}
@@ -156,7 +161,8 @@ func install(silent bool) {
 		`foreach($d in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Desktop'))){` +
 		`if(-not $d){continue};$s=$w.CreateShortcut((Join-Path $d 'J.AI.lnk'));` +
 		`$s.TargetPath=` + psq(exe) + `;$s.WorkingDirectory=` + psq(dir) + `;$s.IconLocation=` + psq(exe+",0") + `;` +
-		`$s.Description='Private AI chat for models on your PC';$s.Save()}`
+		`$s.Description='Private AI chat for models on your PC';$s.Save()};` +
+		`$u=$w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Uninstall J.AI.lnk'));$u.TargetPath=` + psq(un) + `;$u.Arguments='/uninstall';$u.IconLocation=` + psq(exe+",0") + `;$u.Description='Remove J.AI from this PC';$u.Save()`
 	scErr := powershell(script)
 
 	vals := [][3]string{
@@ -265,7 +271,7 @@ func uninstall(silent bool) {
 	}
 	closeApp()
 	powershell(`foreach($d in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Desktop'))){` +
-		`if($d){Remove-Item -LiteralPath (Join-Path $d 'J.AI.lnk') -Force -ErrorAction SilentlyContinue}}`)
+		`if($d){Remove-Item -LiteralPath (Join-Path $d 'J.AI.lnk') -Force -ErrorAction SilentlyContinue;Remove-Item -LiteralPath (Join-Path $d 'Uninstall J.AI.lnk') -Force -ErrorAction SilentlyContinue}}`)
 	run("reg.exe", "delete", regKey, "/f")
 	run("reg.exe", "delete", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "J.AI", "/f")
 	os.Remove(filepath.Join(dir, "J.AI.exe"))

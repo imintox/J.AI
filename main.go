@@ -152,6 +152,15 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 	}))
 	mux.HandleFunc("/jai/optimize", localOnly(optimizeHandler))
 	mux.HandleFunc("/jai/remote", localOnly(remoteConfigHandler))
+	mux.HandleFunc("/jai/uninstall", localOnly(func(w http.ResponseWriter, r *http.Request) {
+		un := uninstallerPath()
+		if r.Method != http.MethodPost || un == "" {
+			writeJSON(w, map[string]any{"error": "J.AI wasn't installed with the installer, so there is nothing to uninstall. Just delete J.AI.exe."})
+			return
+		}
+		exec.Command(un, "/uninstall").Start()
+		writeJSON(w, map[string]any{"ok": true})
+	}))
 	mux.HandleFunc("/jai/quit", localOnly(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			return
@@ -182,6 +191,7 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 }
 
 func shutdown(code int) {
+	removeTray()
 	flushState()
 	mcpStopAll()
 	stopRemote()
@@ -216,6 +226,7 @@ func main() {
 		startRemote()
 	}
 
+	tray := startTray(func() { openWindow() }, func() { shutdown(0) })
 	var browserExited <-chan struct{}
 	if !background {
 		browserExited = openWindow()
@@ -225,7 +236,7 @@ func main() {
 		select {
 		case <-browserExited:
 			// Our own app window closed (it ran for a while, so it wasn't a hand-off).
-			if time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
+			if !tray && time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
 				shutdown(0)
 			}
 			browserExited = nil
@@ -233,7 +244,7 @@ func main() {
 		}
 		// Keep running for phones while Phone & API access is on; otherwise quit once
 		// no window has pinged for a while.
-		if !remoteEnabled() && !tasksActive() && time.Now().Unix()-lastPing.Load() > 150 {
+		if !tray && !remoteEnabled() && !tasksActive() && time.Now().Unix()-lastPing.Load() > 150 {
 			shutdown(0)
 		}
 	}
@@ -264,4 +275,17 @@ func openWindow() <-chan struct{} {
 	}
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start() // default browser
 	return nil
+}
+
+// uninstallerPath returns uninstall.exe next to this exe when J.AI was installed with the installer.
+func uninstallerPath() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	p := filepath.Join(filepath.Dir(exe), "uninstall.exe")
+	if st, err := os.Stat(p); err != nil || st.IsDir() {
+		return ""
+	}
+	return p
 }

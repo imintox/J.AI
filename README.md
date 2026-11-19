@@ -32,6 +32,11 @@ Or run the portable `J.AI.exe` directly; it needs Ollama installed and running.
 
 Chats, memory, paired devices and MCP config are stored in `%APPDATA%\J.AI`.
 
+## Running and removing
+- Closing the window keeps J.AI in the system tray. Click the tray icon to reopen; right-click → **Quit** to close it fully.
+- Uninstall from the Start menu (**Uninstall J.AI**), Windows Settings → Apps, or Settings → About inside J.AI.
+- The installer closes and replaces any older copy.
+
 ## Connect your phone
 1. On the PC: Settings → Phone & API → turn on **Allow phone access**. If Windows Firewall asks, allow J.AI on **Private networks**.
 2. Put the phone on the same Wi-Fi as the PC.
