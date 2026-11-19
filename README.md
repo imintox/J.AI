@@ -17,6 +17,7 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Image generation through Ollama's experimental image models (where Ollama supports it)
 - Projects: group chats with their own instructions, knowledge files and code folder
 - Code workspace: a coding agent that lists, reads, searches and edits files and runs commands in one folder you choose (asks before changes; reads `AGENTS.md`)
+- Sub-agents, plan mode and an after-edit hook for coding work
 - Artifacts gallery: every page, image and long code block made in your chats
 - Plugins: slash-command skills (built-in and your own) and one-click MCP connectors
 - Scheduled tasks: prompts that run on a schedule, with web search, delivered as new chats

@@ -601,7 +601,7 @@ const TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|js|mjs|ts|ts
 const $=s=>document.querySelector(s);
 const KEY='jai.v1';
 const DEF={name:'',work:'',prefs:'',theme:'dark',font:'sans',size:'m',model:'',think:false,style:'normal',numCtx:'auto',keepAlive:'30m',temperature:'',system:'',sendEnter:true,
-  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true},askAll:false,workspace:'',projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
+  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true,agents:true,plan:false},askAll:false,workspace:'',hookAfterEdit:'',projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}})()||{};
 S.convos=Array.isArray(S.convos)?S.convos:[];
 S.memory=Array.isArray(S.memory)?S.memory:[];
@@ -766,7 +766,7 @@ function msgHtml(m,last){
   }
   return `<div class="msg ai" data-mid="${m.id}">${aiInner(m,last)}</div>`;
 }
-const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
+const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
 const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined'};
 function toolHtml(k){
   const lab=k.server?`${k.status==='ask'?'Wants to use':'Used'} <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`);
@@ -876,7 +876,7 @@ function closePops(){$('#plusPop').hidden=true;$('#stylePop').hidden=true;$('#sl
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.pop,#plusBtn,#styleBtn'))closePops()});
 $('#styleBtn').addEventListener('click',()=>{const p=$('#stylePop');const o=p.hidden;closePops();if(!o)return;
   p.innerHTML='<div class="ph">Response style</div>'+Object.entries(STYLES).map(([k,v])=>`<button class="mi" data-style="${k}"><span class="mic">${I[v.icon]}</span><span class="mt">${v.label}<small>${v.desc}</small></span>${k===set.style?I.check:''}</button>`).join('');
-  p.style.left=($('#styleBtn').offsetLeft-4)+'px';p.hidden=false});
+  p.style.left=($('#styleBtn').offsetLeft-4)+'px';p.style.maxHeight=Math.max(160,box.getBoundingClientRect().top-12)+'px';p.hidden=false});
 $('#stylePop').addEventListener('click',e=>{const b=e.target.closest('[data-style]');if(!b)return;set.style=b.dataset.style;save();closePops();updateComposer()});
 function renderPlus(){
   const cp=caps[set.model],t=set.tools,canTools=cp===undefined||cp===null||has(cp,'tools');
@@ -887,12 +887,14 @@ function renderPlus(){
     row('code','calc','Code & math','Calculator and JavaScript sandbox')+
     row('http','up','Web requests',pcTools()?'Calls web APIs, asks first':'Turned off for phones on the PC',!pcTools())+
     row('memory','brain','Memory','Remembers things across chats')+
+    row('agents','cube','Sub-agents','Splits big jobs into parts')+
+    row('plan','target','Plan mode','Looks first and proposes a plan, changes nothing')+
     row('python','py','Run Python',!pcTools()?'Turned off for phones on the PC':info.python?'Runs on your PC, asks first':'Python not found on this PC',!info.python||!pcTools())+
     row('mcp','plug','MCP servers',mcpLoading?'Starting servers…':ntools?`${ntools} tools from ${mcp.servers.filter(s=>!s.error).length} server(s)`:'None set up. Add them in Settings',!ntools||!pcTools())+
     (canTools?'':`<div class="note">${esc(shortName(set.model))} can't use tools. Memory still applies, but searching and running code need a tool-capable model.</div>`)+
     `<hr><button class="mi" data-act="mcpset"><span class="mic">${I.gear}</span><span class="mt">Manage tools & MCP</span></button>`;
 }
-$('#plusBtn').addEventListener('click',()=>{const p=$('#plusPop');const o=p.hidden;closePops();if(!o)return;renderPlus();p.style.left='0';p.hidden=false});
+$('#plusBtn').addEventListener('click',()=>{const p=$('#plusPop');const o=p.hidden;closePops();if(!o)return;renderPlus();p.style.left='0';p.style.maxHeight=Math.max(160,box.getBoundingClientRect().top-12)+'px';p.hidden=false});
 $('#plusPop').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
   if(a?.dataset.act==='files'){closePops();$('#file').click();return}
@@ -936,7 +938,7 @@ const pcTools=()=>info.allowTools!==false;const wsNotes={};
 const projectOf=c=>c&&c.projectId?set.projects.find(p=>p.id===c.projectId):null;
 const wsRoot=c=>{const pr=projectOf(c)||(!c&&set.projects.find(p=>p.id===S.projectId));return ((pr&&pr.workspace)||set.workspace||'').trim()};
 const WS_TOOLS=['list_files','read_file','search_files','write_file','edit_file','run_command'];
-function activeToolDefs(cp,c){
+function activeToolDefs(cp,c,sub){
   if(cp&&!has(cp,'tools'))return [];
   const t=set.tools,d=[];
   const fn=(name,description,props,req)=>({type:'function',function:{name,description,parameters:{type:'object',properties:props,required:req}}});
@@ -959,7 +961,11 @@ function activeToolDefs(cp,c){
     d.push(fn('edit_file','Replace one exact piece of text in a file. old_text must match the file exactly and appear once. The user approves it.',{path:{type:'string'},old_text:{type:'string'},new_text:{type:'string'}},['path','old_text','new_text']));
     d.push(fn('run_command','Run a shell command in the workspace folder (tests, builds, git). The user approves each command. 120 second limit.',{command:{type:'string'}},['command']));
   }
-  if(t.mcp&&pcTools())for(const x of mcp.tools)d.push({type:'function',function:{name:x.fname,description:(x.description||x.name).slice(0,1024),parameters:x.inputSchema&&typeof x.inputSchema==='object'?x.inputSchema:{type:'object',properties:{}}}});
+  if(t.agents&&!sub)d.push(fn('run_subagent','Hand one self-contained part of a big task to a sub-agent that works with a fresh context and reports back. It can search the web, calculate, and read (not change) workspace files. Give it complete instructions, because it cannot see this conversation.',{task:{type:'string',description:'Full instructions for the sub-agent'}},['task']));
+  if(t.mcp&&pcTools()&&!sub)for(const x of mcp.tools)d.push({type:'function',function:{name:x.fname,description:(x.description||x.name).slice(0,1024),parameters:x.inputSchema&&typeof x.inputSchema==='object'?x.inputSchema:{type:'object',properties:{}}}});
+  const RO=['write_file','edit_file','run_command','run_python','http_request','remember'];
+  if(sub)return d.filter(x=>!RO.includes(x.function.name));
+  if(t.plan)return d.filter(x=>!RO.includes(x.function.name)&&!mcp.byName[x.function.name]);
   return d;
 }
 function runJS(code,ms=10000){return new Promise(res=>{
@@ -970,7 +976,25 @@ self.onmessage=async e=>{let r;try{try{r=(0,eval)(e.data)}catch(x){if(x instance
   w.onmessage=e=>{clearTimeout(t);w.terminate();URL.revokeObjectURL(u);const d=e.data;const text=[...d.out,d.err?'Error: '+d.err:d.r!==undefined?'Result: '+d.r:''].filter(Boolean).join('\n')||'(no output)';res(d.err?{error:text}:{text:text.slice(0,20000)})};
   w.postMessage(code);
 })}
-async function execTool(k,signal){
+async function subAgent(task,c,signal){
+  const model=set.model,cp=caps[model],defs=activeToolDefs(cp,c,true),root=wsRoot(c);
+  const msgs=[{role:'system',content:`You are a sub-agent of J.AI working on one part of a larger task. Work on your own, use your tools when they help, and finish with a clear, complete report of what you found. Do not ask questions.${root?` You can read files in the code workspace at ${root} (paths are relative to it), but not change them.`:''}`},{role:'user',content:task}];
+  let steps=0;
+  for(let i=0;i<9;i++){
+    const body={model,messages:msgs,stream:false,keep_alive:keepAlive(),options:{num_ctx:Math.max(ctxFor(model),root?16384:8192)}};
+    if(defs.length&&i<8)body.tools=defs;if(has(cp,'thinking'))body.think=false;
+    const j=await api('/api/chat',body,{signal});if(j.error)return {error:'Sub-agent failed: '+j.error};
+    const msg=j.message||{},calls=msg.tool_calls||[];
+    if(!calls.length)return {text:(msg.content||'(no report)')+`\n\n[sub-agent used ${steps} tool call${steps===1?'':'s'}]`};
+    msgs.push({role:'assistant',content:msg.content||'',tool_calls:calls});
+    for(const tc of calls){steps++;const f=tc.function||{};let r;
+      if(!defs.some(d=>d.function.name===f.name))r={error:'Tool not available to sub-agents'};
+      else try{r=await execTool({tool:f.name,args:parseArgs(f.arguments),root},signal,c)}catch(e){if(e.name==='AbortError')throw e;r={error:String(e.message||e)}}
+      msgs.push({role:'tool',tool_name:f.name,content:String(r.error&&!r.text?'Error: '+r.error:r.text).slice(0,12000)})}
+  }
+  return {error:'Sub-agent took too many steps'};
+}
+async function execTool(k,signal,c){
   const a=k.args||{};
   if(k.server){const j=await api('/jai/mcp/call',{server:k.server,tool:k.tool,arguments:a},{signal});return j.error?{error:j.error}:{text:j.text||'(empty result)',error:j.isError?j.text:undefined}}
   switch(k.tool){
@@ -981,6 +1005,7 @@ async function execTool(k,signal){
       return runJS(`with(Math){(${ex})}`,3000);
     }
     case 'run_javascript':return runJS(String(a.code||''));
+    case 'run_subagent':return subAgent(String(a.task||''),c,signal);
     case 'remember':{const f=String(a.fact||'').trim().slice(0,300);if(!f)return {error:'Empty fact'};if(!S.memory.some(m=>m.text.toLowerCase()===f.toLowerCase()))S.memory.push({id:uid(),text:f,ts:Date.now()});save();return {text:'Saved to memory.'}}
   }
   return {error:'Unknown tool '+k.tool};
@@ -999,7 +1024,7 @@ async function runCalls(c,m){
     }
     if(WS_TOOLS.includes(k.tool))k.root=wsRoot(c);
     k.status='running';paintMsg(m);
-    let r;try{r=await execTool(k,ctrl.signal)}catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
+    let r;try{r=await execTool(k,ctrl.signal,c);if(!r.error&&set.hookAfterEdit.trim()&&(k.tool==='write_file'||k.tool==='edit_file')&&k.root){const h=await api('/jai/tool',{name:'run_command',args:{root:k.root,command:set.hookAfterEdit.replaceAll('{file}',String(k.args.path||''))}},{signal:ctrl.signal});r.text+='\n\n[after-edit hook]\n'+(h.text||h.error||'')}}catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
     k.status=r.error?'error':'done';k.result=r.error&&!r.text?'Error: '+r.error:r.text;paintMsg(m);save();
   }
   if(running.get(c.id)===ctrl)running.delete(c.id);
@@ -1044,6 +1069,8 @@ function systemPrompt(toolDefs,c){
     let g='You can call tools. Only call one when it clearly helps; answer directly otherwise.';
     if(n.includes('web_search'))g+=' For anything current, time-sensitive, or that you are not sure about, use web_search, then fetch_url on the best 1-3 results, and cite the source links in your answer.';
     if(n.includes('calculator'))g+=' Use calculator or run_javascript for exact arithmetic instead of guessing.';
+    if(n.includes('run_subagent'))g+=' For big jobs with independent parts (several topics to research, several areas of a codebase to explore), give each part to run_subagent and combine the reports.';
+    if(set.tools.plan)g+=' PLAN MODE is on: change nothing. Investigate with your read-only tools, then present a numbered step-by-step plan and stop so the user can approve it.';
     if(n.includes('remember'))g+=' When the user tells you a lasting fact or preference about themselves, save it with remember.';
     p.push(g);
   }
@@ -1127,7 +1154,7 @@ async function generate(c,depth=0,flags={}){
           for(const tc of msg.tool_calls){const f=tc.function||{};const map=mcp.byName[f.name];m.calls.push({id:uid(),fname:f.name,server:map?.server,tool:map?.tool||f.name,args:parseArgs(f.arguments),status:'pending'})}
         }
       }
-      if(j.done){const secs=(j.eval_duration||1)/1e9;m.stats={tokens:j.eval_count||0,tps:((j.eval_count||0)/secs).toFixed(1),secs:((j.total_duration||0)/1e9).toFixed(1),load:Math.round((j.load_duration||0)/1e9)}}
+      if(j.done){const secs=(j.eval_duration||1)/1e9;m.stats={tokens:j.eval_count||0,tps:((j.eval_count||0)/secs).toFixed(1),secs:((j.total_duration||0)/1e9).toFixed(1),load:Math.round((j.load_duration||0)/1e9)};if(j.eval_count>20){S.speed=S.speed||{};S.speed[model]=m.stats.tps}}
       schedule();
     });
   }catch(e){
@@ -1155,10 +1182,10 @@ async function generate(c,depth=0,flags={}){
 }
 
 /* ================= Ollama status ================= */
-const psLoaded=new Set();
+const psLoaded=new Set(),ctxLen={};
 async function getCaps(name){
   if(!name)return null;if(caps[name]!==undefined)return caps[name];
-  try{const j=await api('/api/show',{model:name});caps[name]=Array.isArray(j.capabilities)?j.capabilities:null}catch{caps[name]=null}
+  try{const j=await api('/api/show',{model:name});caps[name]=Array.isArray(j.capabilities)?j.capabilities:null;const ck=Object.keys(j.model_info||{}).find(x=>x.endsWith('.context_length'));if(ck)ctxLen[name]=j.model_info[ck]}catch{caps[name]=null}
   updateComposer();return caps[name];
 }
 function status(text,cls){const s=$('#status');s.className=cls||'';s.querySelector('span').textContent=text}
@@ -1251,7 +1278,7 @@ function renderModels(){
     if(!models.length)h='<p class="desc" style="margin-top:20px">No models installed yet. Get one from Discover.</p>';
     for(const n of models){
       const x=modelInfo[n]||{},d=x.details||{},cp=caps[n];
-      h+=`<div class="irow"><div class="sl"><b>${esc(n)}</b><small>${[x.size?gb(x.size):'',d.parameter_size,d.quantization_level,Array.isArray(cp)?cp.filter(c=>c!=='completion').join(', '):''].filter(Boolean).join(' · ')}</small><br><span class="fit ${fitInfo(x.size).cls}"><i></i>${esc(fitInfo(x.size).t.split(' · ')[1]||'')}</span></div>${set.model===n?`<button class="btn sm" disabled>${I.check}In use</button>`:`<button class="btn sm" data-use="${esc(n)}">Use</button>`}${info.remote?'':`<button class="iconbtn" data-del="${esc(n)}" title="Delete">${I.trash}</button>`}</div>`;
+      h+=`<div class="irow"><div class="sl"><b>${esc(n)}</b><small>${[x.size?gb(x.size):'',d.parameter_size,d.quantization_level,ctxLen[n]?Math.round(ctxLen[n]/1024)+'K context':'',Array.isArray(cp)?cp.filter(c=>c!=='completion').join(', '):'',S.speed&&S.speed[n]?'your speed: '+S.speed[n]+' tok/s':''].filter(Boolean).join(' · ')}</small><br><span class="fit ${fitInfo(x.size).cls}"><i></i>${esc(fitInfo(x.size).t.split(' · ')[1]||'')}</span></div>${set.model===n?`<button class="btn sm" disabled>${I.check}In use</button>`:`<button class="btn sm" data-use="${esc(n)}">Use</button>`}${info.remote?'':`<button class="iconbtn" data-del="${esc(n)}" title="Delete">${I.trash}</button>`}</div>`;
       if(caps[n]===undefined)getCaps(n).then(()=>{if(mTab==='installed'&&$('#modelsDlg').open)renderModels()});
     }
   }
@@ -1397,7 +1424,7 @@ $('#hubBody').addEventListener('click',async e=>{
 });
 function slashUpdate(){const p=$('#slashPop'),m=input.value.match(/^\/([\w-]*)$/);if(!m){p.hidden=true;return}
   const l=mySkills().filter(x=>x.cmd.startsWith(m[1].toLowerCase()));
-  p.innerHTML='<div class="ph">Skills</div>'+l.map(x=>`<button class="mi" data-slash="${esc(x.cmd)}"><span class="mic">${I.bolt}</span><span class="mt">/${esc(x.cmd)}<small>${esc(x.desc)}</small></span></button>`).join('')+`<hr><button class="mi" data-slash=""><span class="mic">${I.plug}</span><span class="mt">Get more skills</span></button>`;p.style.left='0';p.hidden=false}
+  p.innerHTML='<div class="ph">Skills</div>'+l.map(x=>`<button class="mi" data-slash="${esc(x.cmd)}"><span class="mic">${I.bolt}</span><span class="mt">/${esc(x.cmd)}<small>${esc(x.desc)}</small></span></button>`).join('')+`<hr><button class="mi" data-slash=""><span class="mic">${I.plug}</span><span class="mt">Get more skills</span></button>`;p.style.left='0';p.style.maxHeight=Math.max(160,box.getBoundingClientRect().top-12)+'px';p.hidden=false}
 input.addEventListener('input',slashUpdate);
 $('#slashPop').addEventListener('click',e=>{const b=e.target.closest('[data-slash]');if(!b)return;closePops();if(!b.dataset.slash){input.value='';openHub('plugins');return}input.value='/'+b.dataset.slash+' ';input.focus();updateComposer()});
 
@@ -1481,6 +1508,9 @@ function renderSettings(){
     <div class="srow"><div class="sl"><b>Ask before every tool</b><small>Off: only MCP tools and Python ask first</small></div>${sw('askAll',set.askAll)}</div>
     ${Object.keys(S.allow).length?`<div class="srow"><div class="sl"><b>Always-allowed tools</b><small>${esc(Object.keys(S.allow).join(', '))}</small></div><button class="btn sm" data-act="resetAllow">Reset</button></div>`:''}
     <h3>Code workspace</h3><div class="srow col"><div class="sl"><b>Workspace folder</b><small>Turns J.AI into a coding agent for this one folder: it can list, read, search and edit files and run commands there. Edits and commands ask first. Reads <code>AGENTS.md</code> in the folder as standing instructions. A project can set its own folder. Leave empty to turn off.</small></div><input class="inp" data-f="workspace" value="${esc(set.workspace)}" placeholder="C:\\Users\\you\\code\\my-app" spellcheck="false"></div>
+    <div class="srow col"><div class="sl"><b>After-edit hook</b><small>Optional command J.AI runs in the workspace after every file it writes or edits, such as a formatter or linter. Use <code>{file}</code> for the file path. Example: <code>npx prettier --write {file}</code></small></div><input class="inp" data-f="hookAfterEdit" value="${esc(set.hookAfterEdit)}" placeholder="Leave empty for none" spellcheck="false"></div>
+    <div class="srow"><div class="sl"><b>Sub-agents</b><small>Lets a model hand parts of a big job to helpers with a fresh context. They can search and read, but not change anything.</small></div>${sw('tools.agents',set.tools.agents)}</div>
+    <div class="srow"><div class="sl"><b>Plan mode</b><small>The model investigates and proposes a plan, and cannot edit files, run commands or call write tools until you turn this off.</small></div>${sw('tools.plan',set.tools.plan)}</div>
     <h3>MCP servers</h3><p class="desc">Connect extra tools (files, GitHub, databases, browsers…) using the standard mcpServers JSON format. Servers run on your PC. Ones started with <code>npx</code> need <b>Node.js</b> installed.</p>
     <div class="srow"><div class="sl"><b>Use MCP tools in chats</b></div>${sw('tools.mcp',set.tools.mcp)}</div>
     <div class="srvs">${mcpLoading?'<div class="srv"><span class="pulse"></span>Starting servers…</div>':mcp.servers.length?mcp.servers.map(s=>`<div class="srv${s.error?' bad':''}"><i></i><b>${esc(s.name)}</b><small>${s.error?esc(s.error):`${(s.tools||[]).length} tools: ${esc((s.tools||[]).map(t=>t.name).slice(0,6).join(', '))}${(s.tools||[]).length>6?'…':''}`}</small></div>`).join(''):'<div class="srv" style="color:var(--faint)">No servers configured</div>'}</div>
