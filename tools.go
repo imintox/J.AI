@@ -1,0 +1,385 @@
+package main
+
+// Built-in tools: web search, page reading, Python, plus app info and a speed tweak.
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
+
+var webClient = &http.Client{Timeout: 20 * time.Second}
+
+func getPage(u string, limit int64) ([]byte, string, string, error) {
+	req, err := http.NewRequest("GET", u, nil)
+	if err != nil {
+		return nil, "", "", err
+	}
+	req.Header.Set("User-Agent", browserUA)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/json,text/plain,*/*;q=0.8")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	resp, err := webClient.Do(req)
+	if err != nil {
+		return nil, "", "", err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, limit))
+	if resp.StatusCode >= 400 {
+		return b, "", "", fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	return b, resp.Header.Get("Content-Type"), resp.Request.URL.String(), nil
+}
+
+/* ---------- web search ---------- */
+
+type searchResult struct{ Title, URL, Snippet string }
+
+var (
+	reAnchor  = regexp.MustCompile(`(?is)<a\s([^>]*)>(.*?)</a>`)
+	reHref    = regexp.MustCompile(`(?i)href="([^"]*)"`)
+	reClass   = regexp.MustCompile(`(?i)class="([^"]*)"`)
+	reTag     = regexp.MustCompile(`(?s)<[^>]*>`)
+	reSpaces  = regexp.MustCompile(`[ \t\x{00a0}]+`)
+	reNewl    = regexp.MustCompile(`\n\s*\n\s*\n+`)
+	reBingH2  = regexp.MustCompile(`(?is)<h2[^>]*>\s*<a\s([^>]*)>(.*?)</a>`)
+	reBingP   = regexp.MustCompile(`(?is)<p[^>]*>(.*?)</p>|<div class="b_caption[^"]*"[^>]*>(.*?)</div>`)
+	reTitle   = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+	reMain    = regexp.MustCompile(`(?is)<(?:main|article)\b[^>]*>.*</(?:main|article)>`)
+	reBreaks  = regexp.MustCompile(`(?i)<(?:br|/p|/div|/li|/h[1-6]|/tr|/section|/article|/blockquote|/pre|li|h[1-6]|tr)\b[^>]*>`)
+	reCell    = regexp.MustCompile(`(?i)</t[dh]>`)
+	dropBlock []*regexp.Regexp
+)
+
+func init() {
+	for _, t := range []string{"script", "style", "noscript", "svg", "head", "nav", "footer", "iframe", "template", "form", "aside", "button", "select"} {
+		dropBlock = append(dropBlock, regexp.MustCompile(`(?is)<`+t+`\b[^>]*>.*?</`+t+`>`))
+	}
+}
+
+func clean(s string) string {
+	s = html.UnescapeString(reTag.ReplaceAllString(s, ""))
+	return strings.TrimSpace(reSpaces.ReplaceAllString(strings.ReplaceAll(s, "\n", " "), " "))
+}
+
+func parseDDG(b []byte) []searchResult {
+	var out []searchResult
+	for _, m := range reAnchor.FindAllStringSubmatch(string(b), -1) {
+		attrs := m[1]
+		cls := ""
+		if c := reClass.FindStringSubmatch(attrs); c != nil {
+			cls = c[1]
+		}
+		switch {
+		case strings.Contains(cls, "result__a"):
+			href := ""
+			if h := reHref.FindStringSubmatch(attrs); h != nil {
+				href = html.UnescapeString(h[1])
+			}
+			if strings.HasPrefix(href, "//") {
+				href = "https:" + href
+			}
+			if u, err := url.Parse(href); err == nil && strings.Contains(u.Host, "duckduckgo.com") {
+				if real := u.Query().Get("uddg"); real != "" {
+					href = real
+				} else {
+					continue // ad or internal link
+				}
+			}
+			if strings.HasPrefix(href, "http") {
+				out = append(out, searchResult{Title: clean(m[2]), URL: href})
+			}
+		case strings.Contains(cls, "result__snippet") && len(out) > 0 && out[len(out)-1].Snippet == "":
+			out[len(out)-1].Snippet = clean(m[2])
+		}
+	}
+	return out
+}
+
+func parseBing(b []byte) []searchResult {
+	var out []searchResult
+	chunks := strings.Split(string(b), `class="b_algo"`)
+	for _, ch := range chunks[1:] {
+		h := reBingH2.FindStringSubmatch(ch)
+		if h == nil {
+			continue
+		}
+		href := ""
+		if x := reHref.FindStringSubmatch(h[1]); x != nil {
+			href = html.UnescapeString(x[1])
+		}
+		if u, err := url.Parse(href); err == nil && strings.Contains(u.Host, "bing.com") {
+			if v := u.Query().Get("u"); strings.HasPrefix(v, "a1") {
+				if d, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(v[2:], "=")); err == nil {
+					href = string(d)
+				}
+			}
+		}
+		if !strings.HasPrefix(href, "http") {
+			continue
+		}
+		snip := ""
+		if p := reBingP.FindStringSubmatch(ch); p != nil {
+			snip = clean(p[1] + p[2])
+		}
+		out = append(out, searchResult{Title: clean(h[2]), URL: href, Snippet: snip})
+	}
+	return out
+}
+
+func webSearch(q string) (string, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return "", errors.New("empty query")
+	}
+	var res []searchResult
+	if b, _, _, err := getPage("https://html.duckduckgo.com/html/?q="+url.QueryEscape(q), 2<<20); err == nil {
+		res = parseDDG(b)
+	}
+	if len(res) == 0 {
+		if b, _, _, err := getPage("https://www.bing.com/search?setlang=en&q="+url.QueryEscape(q), 3<<20); err == nil {
+			res = parseBing(b)
+		}
+	}
+	if len(res) == 0 {
+		return "", errors.New("no results (search engines may be unreachable)")
+	}
+	if len(res) > 8 {
+		res = res[:8]
+	}
+	var sb strings.Builder
+	for i, r := range res {
+		fmt.Fprintf(&sb, "%d. %s\n   %s\n   %s\n", i+1, r.Title, r.URL, r.Snippet)
+	}
+	return sb.String(), nil
+}
+
+/* ---------- read a web page ---------- */
+
+func htmlToText(b []byte) (string, string) {
+	s := string(b)
+	title := ""
+	if t := reTitle.FindStringSubmatch(s); t != nil {
+		title = clean(t[1])
+	}
+	for _, re := range dropBlock {
+		s = re.ReplaceAllString(s, " ")
+	}
+	if m := reMain.FindString(s); len(m) > 500 {
+		s = m
+	}
+	s = reCell.ReplaceAllString(s, " | ")
+	s = reBreaks.ReplaceAllString(s, "\n")
+	s = html.UnescapeString(reTag.ReplaceAllString(s, " "))
+	lines := strings.Split(s, "\n")
+	var keep []string
+	for _, l := range lines {
+		l = strings.TrimSpace(reSpaces.ReplaceAllString(l, " "))
+		if l != "" {
+			keep = append(keep, l)
+		}
+	}
+	return title, reNewl.ReplaceAllString(strings.Join(keep, "\n"), "\n\n")
+}
+
+func fetchURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if !strings.HasPrefix(raw, "http://") && !strings.HasPrefix(raw, "https://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "", errors.New("invalid URL")
+	}
+	h := strings.ToLower(u.Hostname())
+	if h == "localhost" || strings.HasPrefix(h, "127.") || h == "0.0.0.0" || h == "::1" {
+		return "", errors.New("local addresses are not allowed")
+	}
+	b, ctype, final, err := getPage(u.String(), 4<<20)
+	if err != nil {
+		return "", err
+	}
+	ct := strings.ToLower(ctype)
+	var title, text string
+	switch {
+	case strings.Contains(ct, "html") || (ct == "" && strings.Contains(strings.ToLower(string(b[:min(len(b), 512)])), "<html")):
+		title, text = htmlToText(b)
+	case strings.HasPrefix(ct, "text/") || strings.Contains(ct, "json") || strings.Contains(ct, "xml"):
+		text = string(b)
+	case strings.Contains(ct, "pdf"):
+		return "", errors.New("this is a PDF, which can't be read yet")
+	default:
+		return "", errors.New("unsupported content type: " + ctype)
+	}
+	const max = 14000
+	if len(text) > max {
+		text = text[:max] + "\n…[truncated]"
+	}
+	return fmt.Sprintf("URL: %s\nTitle: %s\n\n%s", final, title, text), nil
+}
+
+/* ---------- Python ---------- */
+
+var pyOnce sync.Once
+var pyPath string
+var pyArgs []string
+
+func findPython() string {
+	pyOnce.Do(func() {
+		for _, c := range []struct {
+			name string
+			pre  []string
+		}{{"py", []string{"-3"}}, {"python", nil}, {"python3", nil}} {
+			p, err := exec.LookPath(c.name)
+			if err != nil || strings.Contains(strings.ToLower(p), `\windowsapps\`) {
+				continue // skip the Microsoft Store placeholder
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			cmd := exec.CommandContext(ctx, p, append(append([]string{}, c.pre...), "-c", "print(6*7)")...)
+			hide(cmd)
+			out, err := cmd.Output()
+			cancel()
+			if err == nil && strings.TrimSpace(string(out)) == "42" {
+				pyPath, pyArgs = p, c.pre
+				return
+			}
+		}
+	})
+	return pyPath
+}
+
+type capBuf struct {
+	b    []byte
+	full bool
+}
+
+func (c *capBuf) Write(p []byte) (int, error) {
+	if room := 20000 - len(c.b); room > 0 {
+		if len(p) > room {
+			c.b, c.full = append(c.b, p[:room]...), true
+		} else {
+			c.b = append(c.b, p...)
+		}
+	} else {
+		c.full = true
+	}
+	return len(p), nil
+}
+
+func runPython(code string) (string, error) {
+	py := findPython()
+	if py == "" {
+		return "", errors.New("Python isn't installed on this PC")
+	}
+	dir, err := os.MkdirTemp("", "jai-py-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	f := filepath.Join(dir, "main.py")
+	os.WriteFile(f, []byte(code), 0o644)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, py, append(append([]string{}, pyArgs...), f)...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1")
+	hide(cmd)
+	var buf capBuf
+	cmd.Stdout, cmd.Stderr = &buf, &buf
+	err = cmd.Run()
+	out := string(buf.b)
+	if buf.full {
+		out += "\n…[output truncated]"
+	}
+	if ctx.Err() == context.DeadlineExceeded {
+		out += "\n[stopped: took longer than 90s]"
+	} else if err != nil {
+		out += "\n[exit: " + err.Error() + "]"
+	}
+	if strings.TrimSpace(out) == "" {
+		out = "(no output)"
+	}
+	return out, nil
+}
+
+/* ---------- handlers ---------- */
+
+func toolHandler(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string          `json:"name"`
+		Args json.RawMessage `json:"args"`
+	}
+	if r.Method != http.MethodPost || json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req) != nil {
+		writeJSON(w, map[string]any{"error": "bad request"})
+		return
+	}
+	var a struct {
+		Query string `json:"query"`
+		URL   string `json:"url"`
+		Code  string `json:"code"`
+	}
+	json.Unmarshal(req.Args, &a)
+	var text string
+	var err error
+	switch req.Name {
+	case "web_search":
+		text, err = webSearch(a.Query)
+	case "fetch_url":
+		text, err = fetchURL(a.URL)
+	case "run_python":
+		text, err = runPython(a.Code)
+	default:
+		err = errors.New("unknown tool")
+	}
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, map[string]any{"text": text})
+}
+
+func infoHandler(w http.ResponseWriter, r *http.Request) {
+	gpuOnce.Do(loadGPU)
+	writeJSON(w, map[string]any{
+		"gpu":       gpuInfo,
+		"python":    findPython() != "",
+		"os":        runtime.GOOS,
+		"optimized": os.Getenv("OLLAMA_FLASH_ATTENTION") == "1" && os.Getenv("OLLAMA_KV_CACHE_TYPE") != "",
+	})
+}
+
+// optimizeHandler saves Ollama's speed settings for the user (takes effect after Ollama restarts).
+func optimizeHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, map[string]any{"error": "bad request"})
+		return
+	}
+	if runtime.GOOS != "windows" {
+		writeJSON(w, map[string]any{"error": "only supported on Windows"})
+		return
+	}
+	for _, kv := range [][2]string{{"OLLAMA_FLASH_ATTENTION", "1"}, {"OLLAMA_KV_CACHE_TYPE", "q8_0"}} {
+		c := exec.Command("setx", kv[0], kv[1])
+		hide(c)
+		if out, err := c.CombinedOutput(); err != nil {
+			writeJSON(w, map[string]any{"error": strings.TrimSpace(string(out)) + " " + err.Error()})
+			return
+		}
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
