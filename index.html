@@ -965,6 +965,7 @@ function buildMsgs(c,upto,toolDefs){
   }
   return msgs;
 }
+function looping(t){const tail=t.slice(-600);return /(\S+?)(?:[\s,.]+\1){24,}[\s,.]*$/.test(tail)||/([\s\S]{8,60}?)\1{10,}$/.test(tail)}
 function parseArgs(a){if(a&&typeof a==='object')return a;try{return JSON.parse(a||'{}')}catch{return {}}}
 async function generate(c,depth=0,flags={}){
   const model=set.model;
@@ -981,6 +982,7 @@ async function generate(c,depth=0,flags={}){
   const st=STYLES[set.style];const temp=set.temperature!==''?+set.temperature:st?.temperature;if(temp!==undefined)body.options.temperature=temp;
   if(!flags.noThink){if(has(cp,'thinking'))body.think=!!set.think;else if(cp==null&&set.think)body.think=true}
   if(toolDefs.length)body.tools=toolDefs;
+  if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
   let tFirst=0,lastPaint=0,timer=0,retry=null;const t0=performance.now();
   const paint=()=>{timer=0;lastPaint=performance.now();if(S.currentId===c.id)paintMsg(m)};
   const schedule=()=>{if(timer)return;const wait=Math.max(0,45-(performance.now()-lastPaint));timer=setTimeout(paint,wait)};
@@ -992,8 +994,8 @@ async function generate(c,depth=0,flags={}){
       if(m.loading){m.loading=false;psLoaded.add(model)}
       const msg=j.message;
       if(msg){
-        if(msg.thinking)m.thinking+=msg.thinking;
-        if(msg.content){if(!tFirst){tFirst=performance.now();if(m.thinking)m.thinkMs=tFirst-t0}m.content+=msg.content}
+        if(msg.thinking){m.thinking+=msg.thinking;if(looping(m.thinking))throw new Error('repeat limit (loop detected)')}
+        if(msg.content){if(!tFirst){tFirst=performance.now();if(m.thinking)m.thinkMs=tFirst-t0}m.content+=msg.content;if(looping(m.content))throw new Error('repeat limit (loop detected)')}
         if(msg.tool_calls&&msg.tool_calls.length){
           if(m.thinking&&!m.thinkMs)m.thinkMs=performance.now()-t0;
           m.calls=m.calls||[];
@@ -1007,14 +1009,15 @@ async function generate(c,depth=0,flags={}){
     if(e.name==='AbortError')m.stopped=true;
     else{
       const msg=String(e.message||e);
-      if(!flags.noThink&&/think/i.test(msg)&&'think' in body)retry={...flags,noThink:true};
+      if(/repeat|loop/i.test(msg)&&!flags.noLoop)retry={...flags,noLoop:true,noThink:true};
+      else if(!flags.noThink&&/think/i.test(msg)&&'think' in body)retry={...flags,noThink:true};
       else if(!flags.noTools&&/tool/i.test(msg)&&body.tools)retry={...flags,noTools:true};
-      else{m.error=/Failed to fetch|NetworkError|502|reach Ollama/.test(msg)?"Couldn't reach Ollama. Make sure it's running, then press Retry.":/model .*not found/i.test(msg)?`Model "${model}" isn't installed. Pick another in the model menu or install it from Models.`:/memory|out of memory|cudaMalloc/i.test(msg)?`Not enough memory to run ${shortName(model)}. Try a smaller model or a shorter context length in Settings.`:msg;if(m.error.startsWith("Couldn't"))checkConn()}
+      else{m.error=/Failed to fetch|NetworkError|502|reach Ollama/.test(msg)?"Couldn't reach Ollama. Make sure it's running, then press Retry.":/model .*not found/i.test(msg)?`Model "${model}" isn't installed. Pick another in the model menu or install it from Models.`:/repeat|loop/i.test(msg)?`${shortName(model)} got stuck repeating itself. Try Retry, a different model, or turn off Think. Uncensored (abliterated) models do this more often.`:/memory|out of memory|cudaMalloc/i.test(msg)?`Not enough memory to run ${shortName(model)}. Try a smaller model or a shorter context length in Settings.`:msg;if(m.error.startsWith("Couldn't"))checkConn()}
     }
   }
   clearTimeout(timer);delete m.streaming;delete m.loading;
   if(running.get(c.id)===ctrl)running.delete(c.id);
-  if(retry){c.messages.splice(c.messages.indexOf(m),1);if(retry.noThink&&set.think){set.think=false;save();toast(`${shortName(model)} doesn't support thinking, so it's off`)}if(retry.noTools)toast(`${shortName(model)} can't use tools, answering without them`);return generate(c,depth,retry)}
+  if(retry){c.messages.splice(c.messages.indexOf(m),1);if(retry.noThink&&set.think){set.think=false;save();toast(`${shortName(model)} doesn't support thinking, so it's off`)}if(retry.noLoop)toast(`${shortName(model)} got stuck repeating itself, retrying without thinking`);else if(retry.noTools)toast(`${shortName(model)} can't use tools, answering without them`);return generate(c,depth,retry)}
   if(m.calls&&m.calls.length&&!m.stopped&&!m.error&&S.convos.includes(c)){
     c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);
     const ok=await runCalls(c,m);
