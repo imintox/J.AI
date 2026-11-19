@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -135,8 +136,15 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 	mux.HandleFunc("/jai/size", guard(sizeHandler))
 	mux.HandleFunc("/jai/state", guard(stateHandler))
 	mux.HandleFunc("/jai/tasks", guard(tasksHandler))
+	mux.HandleFunc("/jai/wake", guard(wakeHandler))
 	mux.HandleFunc("/jai/update", guard(func(w http.ResponseWriter, r *http.Request) { updateHandler(w, r, remote) }))
-	mux.HandleFunc("/jai/comfy/", guard(comfyHandler))
+	mux.HandleFunc("/jai/comfy/", guard(func(w http.ResponseWriter, r *http.Request) {
+		if remote && r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/packs") {
+			writeJSON(w, map[string]any{"error": "Models can only be installed from the PC."})
+			return
+		}
+		comfyHandler(w, r)
+	}))
 	mux.HandleFunc("/jai/mcp", guard(func(w http.ResponseWriter, r *http.Request) {
 		if remote && r.Method != http.MethodGet {
 			writeJSON(w, map[string]any{"error": "MCP servers can only be changed on the PC."})
@@ -162,6 +170,23 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 		exec.Command(un, "/uninstall").Start()
 		writeJSON(w, map[string]any{"ok": true})
 	}))
+	mux.HandleFunc("/jai/install", localOnly(func(w http.ResponseWriter, r *http.Request) {
+		what := r.URL.Query().Get("what")
+		id := wingetIDs[what]
+		if what == "ollama" {
+			id = ""
+		}
+		if r.Method != http.MethodPost || id == "" {
+			writeJSON(w, map[string]any{"error": "unknown item"})
+			return
+		}
+		if err := runVisible("J.AI - installing "+id, "winget install -e --id "+id+" --accept-source-agreements --accept-package-agreements"); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		instMark(what, true)
+		writeJSON(w, map[string]any{"ok": true})
+	}))
 	mux.HandleFunc("/jai/quit", localOnly(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			return
@@ -169,7 +194,19 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 		writeJSON(w, map[string]any{"ok": true})
 		go func() { time.Sleep(300 * time.Millisecond); shutdown(0) }()
 	}))
+	mux.HandleFunc("/jai/browser/", localOnly(browserHandler))
+	mux.HandleFunc("/jai/installed", localOnly(installedHandler))
+	mux.HandleFunc("/jai/extract", guard(extractHandler))
+	mux.HandleFunc("/jai/lib/", guard(libHandler))
+	mux.HandleFunc("/jai/show", localOnly(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-JAI", appVersion)
+		if r.Method == http.MethodPost {
+			go showWindow()
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	}))
 	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-JAI", appVersion)
 		if !remote && trusted(r) {
 			touch()
 		}
@@ -195,8 +232,46 @@ func shutdown(code int) {
 	removeTray()
 	flushState()
 	mcpStopAll()
+	br.stop()
+	stopAllBackground()
 	stopRemote()
 	os.Exit(code)
+}
+
+// showWindow brings the open J.AI window to the front, or opens one when there is none.
+var showMu sync.Mutex
+
+func showWindow() {
+	showMu.Lock()
+	defer showMu.Unlock()
+	if !focusWindow() {
+		openWindow()
+		time.Sleep(1500 * time.Millisecond) // let the new window appear before the next request
+	}
+}
+
+// handOff runs in a second copy of J.AI: it asks the running copy to show its window, then exits.
+func handOff(background bool) {
+	allowFocus()
+	c := &http.Client{Timeout: 3 * time.Second}
+	for i := 0; i < 12; i++ { // the first copy may still be starting
+		path := "/jai/show"
+		if background {
+			path = "/ping"
+		}
+		req, _ := http.NewRequest("POST", "http://"+addr+path, nil)
+		if resp, err := c.Do(req); err == nil {
+			resp.Body.Close()
+			if resp.Header.Get("X-JAI") != "" {
+				return
+			}
+			break // something else answered on our port
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	if !background {
+		alert("J.AI couldn't start because another program is using port " + port + ".\n\nClose that program (or restart the PC) and open J.AI again.")
+	}
 }
 
 func main() {
@@ -207,10 +282,8 @@ func main() {
 		}
 	}
 	ln, err := net.Listen("tcp", addr)
-	if err != nil { // already running: just open another window
-		if !background {
-			openWindow()
-		}
+	if err != nil { // only one J.AI runs at a time: hand over to the copy that is already running
+		handOff(background)
 		return
 	}
 	loadState()
@@ -218,6 +291,7 @@ func main() {
 	loadTasks()
 	go stateSaver()
 	go taskLoop()
+	go browserReaper()
 	touch()
 
 	proxy := newProxy()
@@ -227,7 +301,7 @@ func main() {
 		startRemote()
 	}
 
-	tray := startTray(func() { openWindow() }, func() { shutdown(0) })
+	tray := startTray(func() { showWindow() }, func() { shutdown(0) })
 	var browserExited <-chan struct{}
 	if !background {
 		browserExited = openWindow()

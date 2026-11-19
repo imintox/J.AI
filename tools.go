@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.10.2"
+const appVersion = "1.18.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -419,20 +419,31 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a struct {
-		Query   string            `json:"query"`
-		URL     string            `json:"url"`
-		Code    string            `json:"code"`
-		Method  string            `json:"method"`
-		Headers map[string]string `json:"headers"`
-		Body    any               `json:"body"`
-		Root    string            `json:"root"`
-		Path    string            `json:"path"`
-		Content string            `json:"content"`
-		Old     string            `json:"old_text"`
-		New     string            `json:"new_text"`
-		Command string            `json:"command"`
-		Start   int               `json:"start_line"`
-		End     int               `json:"end_line"`
+		Query     string            `json:"query"`
+		URL       string            `json:"url"`
+		Code      string            `json:"code"`
+		Method    string            `json:"method"`
+		Headers   map[string]string `json:"headers"`
+		Body      any               `json:"body"`
+		Root      string            `json:"root"`
+		Path      string            `json:"path"`
+		Content   string            `json:"content"`
+		Old       string            `json:"old_text"`
+		New       string            `json:"new_text"`
+		Command   string            `json:"command"`
+		Start     int               `json:"start_line"`
+		End       int               `json:"end_line"`
+		Element   int               `json:"element"`
+		Text      string            `json:"text"`
+		Direction string            `json:"direction"`
+		Submit    bool              `json:"submit"`
+		Pattern   string            `json:"pattern"`
+		Dest      string            `json:"destination"`
+		Edits     []textEdit        `json:"edits"`
+		ID        string            `json:"id"`
+		Wait      int               `json:"wait_seconds"`
+		Place     string            `json:"place"`
+		Target    string            `json:"target"`
 	}
 	json.Unmarshal(req.Args, &a)
 	var text string
@@ -448,6 +459,40 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		text, err = httpRequest(a.Method, a.URL, a.Headers, a.Body)
 	case "list_files", "read_file", "write_file", "edit_file", "search_files", "run_command":
 		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command, a.Start, a.End)
+	case "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back":
+		text, err = browserTool(req.Name, a.URL, a.Text, a.Direction, a.Element, a.Submit)
+	case "find_files":
+		text, err = findFiles(a.Root, a.Pattern)
+	case "multi_edit":
+		text, err = multiEdit(a.Root, a.Path, a.Edits)
+	case "delete_file":
+		text, err = deleteFile(a.Root, a.Path)
+	case "move_file":
+		text, err = moveFile(a.Root, a.Path, a.Dest)
+	case "read_document":
+		text, err = readDocument(a.Root, a.Path)
+	case "view_image":
+		var img string
+		text, img, err = viewImage(a.Root, a.Path)
+		if err == nil {
+			writeJSON(w, map[string]any{"text": text, "image": img})
+			return
+		}
+	case "start_command":
+		text, err = startBackground(a.Root, a.Command)
+	case "command_output":
+		text, err = commandOutput(a.ID, a.Wait)
+	case "stop_command":
+		text, err = stopCommand(a.ID)
+	case "list_commands":
+		writeJSON(w, map[string]any{"list": listBackground()})
+		return
+	case "open_on_pc":
+		text, err = openOnPC(a.Root, a.Target)
+	case "get_weather":
+		text, err = getWeather(a.Place)
+	case "undo_edit":
+		text, err = undoEdit(a.Root, a.Path, a.Content == "force")
 	default:
 		err = errors.New("unknown tool")
 	}
@@ -464,6 +509,7 @@ func infoHandler(w http.ResponseWriter, r *http.Request, remote bool) {
 		"gpu":        gpuInfo,
 		"python":     findPython() != "",
 		"os":         runtime.GOOS,
+		"browser":    browserExe() != "",
 		"optimized":  os.Getenv("OLLAMA_FLASH_ATTENTION") == "1" && os.Getenv("OLLAMA_KV_CACHE_TYPE") != "",
 		"remote":     remote,
 		"allowTools": !remote || remoteAllowsTools(),

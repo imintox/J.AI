@@ -25,7 +25,7 @@ var app []byte
 
 const (
 	appName   = "J.AI"
-	version   = "1.10.2"
+	version   = "1.18.0"
 	publisher = "imintox"
 	regKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\J.AI`
 
@@ -66,7 +66,129 @@ func psq(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" 
 
 func installDir() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", appName) }
 
+// The list of extras that Setup or J.AI installed, kept with J.AI's data so they can be removed later.
+type instRecord struct {
+	Items     []string `json:"items"`
+	ModelRoot string   `json:"modelRoot"`
+}
+
+func instFile() string { return filepath.Join(os.Getenv("APPDATA"), appName, "installed.json") }
+
+func instRead() instRecord {
+	var r instRecord
+	if b, err := os.ReadFile(instFile()); err == nil {
+		json.Unmarshal(b, &r)
+	}
+	return r
+}
+
+func markInstalled(ids ...string) {
+	r := instRead()
+	for _, id := range ids {
+		dup := false
+		for _, x := range r.Items {
+			dup = dup || x == id
+		}
+		if !dup {
+			r.Items = append(r.Items, id)
+		}
+	}
+	if b, err := json.Marshal(r); err == nil {
+		os.MkdirAll(filepath.Dir(instFile()), 0o755)
+		os.WriteFile(instFile(), b, 0o644)
+	}
+}
+
+var extraIDs = map[string][2]string{"comfy": {"ComfyUI", "Comfy.ComfyUI-Desktop"}, "node": {"Node.js", "OpenJS.NodeJS.LTS"}, "uv": {"uv", "astral-sh.uv"}, "python": {"Python", "Python.Python.3.12"}, "git": {"Git", "Git.Git"}, "ollama": {"Ollama", "Ollama.Ollama"}}
+
+// removeExtras offers to remove what J.AI installed besides itself. It runs before J.AI's data is deleted.
+func removeExtras() {
+	r := instRead()
+	var names, cmds []string
+	for _, id := range r.Items {
+		if x, ok := extraIDs[id]; ok {
+			names = append(names, x[0])
+			cmds = append(cmds, "echo. & echo Removing "+x[0]+"... & winget uninstall -e --id "+x[1])
+		}
+	}
+	if len(cmds) > 0 && hasCmd("winget") && box("J.AI also installed these on this PC:\n\n  "+strings.Join(names, ", ")+"\n\nRemove them too?\n\nChoose No if other programs use them.", mbYesNo|mbSecond) == idYes {
+		console("J.AI Setup - removing extras", strings.Join(cmds, " & "))
+	}
+	root := r.ModelRoot
+	if root == "" {
+		root = filepath.Join(os.Getenv("LOCALAPPDATA"), "Comfy-Desktop", "ComfyUI-Shared", "models")
+	}
+	if st, err := os.Stat(root); err == nil && st.IsDir() && strings.EqualFold(filepath.Base(root), "models") && strings.Contains(strings.ToLower(root), "comfy") {
+		if box("Also delete ComfyUI's image and video models?\n\n"+root+"\n\nThey can be tens of GB. Choose No to keep them.", mbYesNo|mbSecond) == idYes {
+			entries, _ := os.ReadDir(root)
+			for _, e := range entries {
+				if e.IsDir() {
+					sub, _ := os.ReadDir(filepath.Join(root, e.Name()))
+					for _, f := range sub {
+						os.RemoveAll(filepath.Join(root, e.Name(), f.Name()))
+					}
+				}
+			}
+		}
+	}
+}
+
+// onlyOne stops a second copy of Setup from running at the same time.
+func onlyOne() bool {
+	n, _ := syscall.UTF16PtrFromString(`Local\J.AI.Setup`)
+	h, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(n)))
+	return h != 0 && err != syscall.Errno(183) // ERROR_ALREADY_EXISTS
+}
+
+// installedVersion reads the version of the copy that is already installed ("" when none).
+func installedVersion() string {
+	out, err := hidden(exec.Command("reg.exe", "query", regKey, "/v", "DisplayVersion")).Output()
+	if err != nil {
+		return ""
+	}
+	f := strings.Fields(string(out))
+	if len(f) == 0 || strings.Count(f[len(f)-1], ".") == 0 {
+		return ""
+	}
+	return f[len(f)-1]
+}
+
+// cmpVer compares dotted versions: -1 when a is older than b, 1 when newer, 0 when equal.
+func cmpVer(a, b string) int {
+	x, y := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(x) || i < len(y); i++ {
+		var p, q int
+		if i < len(x) {
+			p, _ = strconv.Atoi(x[i])
+		}
+		if i < len(y) {
+			q, _ = strconv.Atoi(y[i])
+		}
+		if p != q {
+			if p < q {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+// appRunning reports whether J.AI is running right now.
+func appRunning() bool {
+	resp, err := (&http.Client{Timeout: 800 * time.Millisecond}).Get("http://127.0.0.1:47811/ping")
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return true
+}
+
 func main() {
+	if !onlyOne() {
+		box("J.AI Setup is already running. Check the taskbar for its window.", mbInfo)
+		return
+	}
 	args := strings.ToLower(strings.Join(os.Args[1:], " "))
 	silent := strings.Contains(args, "/silent") || strings.Contains(args, "/s ") || strings.HasSuffix(args, "/s")
 	if strings.Contains(args, "/uninstall") {
@@ -77,6 +199,17 @@ func main() {
 }
 
 func closeApp() {
+	// Ask J.AI to quit first so it saves chats and stops its helpers, then make sure it is gone.
+	if req, err := http.NewRequest("POST", "http://127.0.0.1:47811/jai/quit", nil); err == nil {
+		if resp, err := (&http.Client{Timeout: 2 * time.Second}).Do(req); err == nil {
+			resp.Body.Close()
+			for i := 0; i < 10 && appRunning(); i++ {
+				time.Sleep(300 * time.Millisecond)
+			}
+		}
+	}
+	// Close the app window too, so an old page is not left open against the new version.
+	powershell(`Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" | Where-Object { ($_.CommandLine -like '*\J.AI\window*' -or $_.CommandLine -like '*\J.AI\browser*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`)
 	run("taskkill.exe", "/IM", "J.AI.exe", "/F")
 	run("taskkill.exe", "/IM", "Lantern.exe", "/F")
 	time.Sleep(600 * time.Millisecond)
@@ -134,27 +267,66 @@ func openURL(u string) {
 func install(silent bool) {
 	dir := installDir()
 	exe := filepath.Join(dir, "J.AI.exe")
+	old := installedVersion()
+	if _, err := os.Stat(exe); err != nil {
+		old = ""
+	} else if old == "" {
+		old = "0"
+	}
+	wasRunning := appRunning()
+	updating = old != ""
 	if !silent {
-		_, err := os.Stat(exe)
-		verb := "Install"
-		if err == nil {
-			verb = "Update"
+		q, flags := "Install J.AI "+version+" on this PC?", uintptr(mbYesNo)
+		switch {
+		case old == "":
+		case old == "0":
+			q = "Update J.AI to " + version + "?"
+		case cmpVer(old, version) < 0:
+			q = "Update J.AI from " + old + " to " + version + "?"
+		case cmpVer(old, version) == 0:
+			q = "J.AI " + version + " is already installed.\n\nRepair it by installing it again?"
+		default:
+			q, flags = "A newer J.AI ("+old+") is already installed.\n\nReplace it with the older "+version+"?", mbYesNo|mbSecond
 		}
-		if box(verb+" J.AI on this PC?\n\nLocation: "+dir+"\n\nShortcuts will be added to the Start menu and desktop. Any older copy is closed and replaced. Your chats are kept.", mbYesNo) != idYes {
+		note := "\n\nLocation: " + dir + "\n\nShortcuts are added to the Start menu and desktop."
+		if old != "" {
+			note = "\n\nYour chats, memory and settings are kept."
+			if wasRunning {
+				note += " J.AI is open and will be closed, then reopened."
+			}
+		}
+		if box(q+note, flags) != idYes {
 			return
 		}
 	}
+	if freeDiskGB(filepath.Dir(dir)) < 0.2 && freeDiskGB(filepath.Dir(dir)) > 0 {
+		fail(silent, errors.New("there is not enough free disk space (200 MB needed)"))
+	}
 	closeApp()
-	// Remove older copies: the previous install's files and the retired Lantern build's leftovers.
-	os.Remove(exe)
-	os.Remove(filepath.Join(dir, "uninstall.exe"))
-	os.RemoveAll(filepath.Join(os.Getenv("LOCALAPPDATA"), "Lantern"))
+	os.RemoveAll(filepath.Join(os.Getenv("LOCALAPPDATA"), "Lantern")) // leftovers of the retired build
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fail(silent, err)
 	}
-	if err := writeRetry(exe, app); err != nil {
-		fail(silent, errors.New("couldn't write J.AI.exe ("+err.Error()+"). Close J.AI and try again."))
+	// Keep the old copy until the new one is written and checked, so a failed update leaves J.AI working.
+	bak := exe + ".old"
+	os.Remove(bak)
+	hadOld := os.Rename(exe, bak) == nil
+	err := writeRetry(exe, app)
+	if st, e := os.Stat(exe); err == nil && (e != nil || st.Size() != int64(len(app))) {
+		err = errors.New("the file was not written completely")
 	}
+	if err != nil {
+		os.Remove(exe)
+		restored := ""
+		if hadOld && os.Rename(bak, exe) == nil {
+			restored = " Your previous version was put back."
+			if wasRunning {
+				launch(exe)
+			}
+		}
+		fail(silent, errors.New("couldn't write J.AI.exe ("+err.Error()+")."+restored+" If an antivirus blocked it, allow J.AI and run Setup again."))
+	}
+	os.Remove(bak)
 	un := filepath.Join(dir, "uninstall.exe")
 	if err := copySelf(un); err != nil {
 		fail(silent, err)
@@ -192,11 +364,19 @@ func install(silent bool) {
 		launch(exe)
 		return
 	}
-	msg := "J.AI is installed. You'll find it in the Start menu and on your desktop."
+	msg := "J.AI " + version + " is installed. You'll find it in the Start menu and on your desktop."
+	if old != "" && old != "0" && cmpVer(old, version) < 0 {
+		msg = "J.AI was updated from " + old + " to " + version + "."
+	}
 	if scErr != nil {
 		msg = "J.AI is installed, but the shortcuts couldn't be created. You can run it from:\n" + exe
 	}
 	msg = checkRequirements(msg)
+	if wasRunning { // it was open before the update: put it back without asking
+		launch(exe)
+		box(msg+"\n\nJ.AI has been reopened.", mbInfo)
+		return
+	}
 	if box(msg+"\n\nOpen J.AI now?", mbYesNo) == idYes {
 		launch(exe)
 	}
@@ -218,9 +398,14 @@ func wingetCmd(id string) string {
 
 // console runs a command line in a visible console window (so downloads show progress) and waits.
 func console(title, cmdline string) error {
+	// A hidden cmd uses "start" to open a real console window for the work, so tools such as
+	// winget can draw their own progress bars. The notes go to CON so they always show.
+	inner := `echo Downloading and installing. This can take several minutes and may look paused. >CON & ` +
+		`echo If Windows asks for permission, click Yes. Check the taskbar if you do not see the prompt. >CON & echo. >CON & ` +
+		cmdline + ` & echo. >CON & echo Finished. This window closes in a few seconds. >CON & timeout /t 4 /nobreak >NUL`
 	c := exec.Command(`C:\Windows\System32\cmd.exe`)
-	// Go points the child's output at NUL, so send it back to the new console window (CON).
-	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, CmdLine: `cmd.exe /c title ` + title + ` & (` + cmdline + ` & echo. & echo Finished. This window closes in a few seconds. & timeout /t 4 /nobreak >NUL) >CON 2>&1 <CON`}
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000,
+		CmdLine: `cmd.exe /c start "` + title + `" /wait cmd.exe /c "` + inner + `"`}
 	return c.Run()
 }
 
@@ -251,6 +436,9 @@ func uninstall(silent bool) {
 	run("reg.exe", "delete", regKey, "/f")
 	run("reg.exe", "delete", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "J.AI", "/f")
 	os.Remove(filepath.Join(dir, "J.AI.exe"))
+	if !silent {
+		removeExtras()
+	}
 
 	if !silent && box("Also delete your J.AI chats, memory and settings?\n\nChoose No to keep them in case you reinstall later.", mbYesNo|mbSecond) == idYes {
 		os.RemoveAll(filepath.Join(os.Getenv("LOCALAPPDATA"), appName))
@@ -363,6 +551,8 @@ func hasBrowser() bool {
 
 // checkRequirements shows what J.AI needs, installs what the user agrees to, makes sure
 // Ollama is running, and offers a starter model. Returns the closing message.
+var updating bool
+
 func checkRequirements(done string) string {
 	reqs := []requirement{
 		{"Ollama", "runs the AI models (required)", "Ollama.Ollama", ollamaInstalled(), true},
@@ -370,6 +560,7 @@ func checkRequirements(done string) string {
 		{"uv", "for the Git and Time connectors", "astral-sh.uv", hasCmd("uv") || hasCmd("uvx"), false},
 		{"Python", "for the Run Python tool", "Python.Python.3.12", hasPython(), false},
 		{"Git", "for coding projects", "Git.Git", hasCmd("git"), false},
+		{"ComfyUI", "for Studio image and video generation", "Comfy.ComfyUI-Desktop", comfyInstalled(), false},
 	}
 	var sb strings.Builder
 	sb.WriteString(done + "\n\nSystem check:\n")
@@ -398,7 +589,9 @@ func checkRequirements(done string) string {
 		}
 	}
 	if missing == 0 {
-		box(sb.String()+"\n\nEverything J.AI needs is installed.", mbInfo)
+		if !updating { // on an update with nothing missing, skip the extra window
+			box(sb.String()+"\n\nEverything J.AI needs is installed.", mbInfo)
+		}
 	} else {
 		winget := hasCmd("winget")
 		q := "\n\nInstall the missing items now?\n\nYes = install everything missing\nNo = install only what is required\nCancel = install nothing"
@@ -409,6 +602,9 @@ func checkRequirements(done string) string {
 		if choice == idYes || choice == 7 {
 			if needOllama {
 				installOllama()
+				if ollamaInstalled() {
+					markInstalled("ollama")
+				}
 				if !ollamaInstalled() {
 					box("Ollama didn't finish installing. Get it from ollama.com/download, then open J.AI.", mbWarn)
 					openURL("https://ollama.com/download/windows")
@@ -418,6 +614,7 @@ func checkRequirements(done string) string {
 				var cmds []string
 				for _, r := range reqs[1:] {
 					if !r.have {
+						markInstalled(map[string]string{"Node.js": "node", "uv": "uv", "Python": "python", "Git": "git", "ComfyUI": "comfy"}[r.name])
 						cmds = append(cmds, "echo. & echo Installing "+r.name+"... & "+wingetCmd(r.winget))
 					}
 				}
@@ -443,4 +640,22 @@ func checkRequirements(done string) string {
 		}
 	}
 	return "Setup is complete."
+}
+
+func comfyInstalled() bool {
+	lad := os.Getenv("LOCALAPPDATA")
+	for _, p := range []string{`Programs\ComfyUI`, `Programs\@comfyorgcomfyui-electron`, `Programs\comfyui-electron`, `Programs\Comfy Desktop`} {
+		if _, err := os.Stat(filepath.Join(lad, p)); err == nil {
+			return true
+		}
+	}
+	for _, port := range []string{"8188", "8000"} {
+		if resp, err := (&http.Client{Timeout: time.Second}).Get("http://127.0.0.1:" + port + "/system_stats"); err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == 200 {
+				return true
+			}
+		}
+	}
+	return false
 }

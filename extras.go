@@ -3,7 +3,10 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -87,4 +90,40 @@ func sizeHandler(w http.ResponseWriter, r *http.Request) {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+func ollamaAlive() bool {
+	resp, err := (&http.Client{Timeout: 1500 * time.Millisecond}).Get(ollamaURL().String() + "/api/version")
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == 200
+}
+
+// wakeHandler starts Ollama when it isn't running, then waits for it to answer.
+func wakeHandler(w http.ResponseWriter, r *http.Request) {
+	if !ollamaAlive() {
+		started := false
+		if runtime.GOOS == "windows" {
+			for _, p := range []string{
+				filepath.Join(os.Getenv("LOCALAPPDATA"), `Programs\Ollama\ollama app.exe`),
+				filepath.Join(os.Getenv("ProgramFiles"), `Ollama\ollama app.exe`),
+			} {
+				if _, err := os.Stat(p); err == nil && exec.Command(p).Start() == nil {
+					started = true
+					break
+				}
+			}
+		}
+		if !started {
+			c := exec.Command("ollama", "serve")
+			hide(c)
+			c.Start()
+		}
+		for i := 0; i < 20 && !ollamaAlive(); i++ {
+			time.Sleep(time.Second)
+		}
+	}
+	writeJSON(w, map[string]any{"ok": ollamaAlive()})
 }

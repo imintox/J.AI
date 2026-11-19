@@ -41,3 +41,11 @@ func setStartup(on bool) {
 }
 
 func hideRun(c *exec.Cmd) { hide(c); c.Run() }
+
+// runVisible runs a command line in a new, visible console window (used for winget installs).
+func runVisible(title, cmdline string) error {
+	c := exec.Command(`C:\Windows\System32\cmd.exe`)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000,
+		CmdLine: `cmd.exe /c start "` + title + `" cmd.exe /c "` + cmdline + ` & echo. & pause"`}
+	return c.Start()
+}

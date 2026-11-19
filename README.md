@@ -15,7 +15,18 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Phone access: pair your phone with a 6-digit code and chat from its browser on your home network; chats sync between devices
 - API for other apps: OpenAI-compatible endpoint protected by an API key
 - Web request tool: models can call web APIs (asks before every request)
-- Studio: image, video and audio generation on your GPU through a local ComfyUI (built-in text-to-image, plus any ComfyUI workflow you add)
+- Studio: image and video generation on your GPU through a local ComfyUI running in the background. Built-in Z-Image Turbo (text to image), Wan 2.2 (image to video) and SD/SDXL checkpoints, one-click model packs downloaded from the official Hugging Face files (resumable), plus any ComfyUI workflow you add. Chat and Studio hand the GPU to each other automatically
+- Models: search and sort the catalog; models installed outside the app show up by themselves
+- File uploads: attach images, PDF (scanned PDFs become page images), Word, Excel, PowerPoint, OpenDocument, EPUB, RTF, zip archives, code and text. Long files are cut to the parts that match your question so they fit the model's memory
+- Long chats: context grows with the conversation up to what the GPU can hold, then old tool output and the oldest turns are trimmed in a cache-friendly way
+- Clean removal: Settings → About lists ComfyUI, its model packs and the tools installed alongside J.AI, each with its own uninstall button; the uninstaller offers the same
+- Memory and recall: learns lasting facts (including what each of your projects is), lets you edit them, and recalls matching passages from earlier chats so a name you explained once is understood later. The model can also search your chats and forget outdated facts
+- Safe coding edits: every file the agent writes or edits is backed up first, shown as a coloured diff in the chat, and can be undone with one click
+- Branches: editing a message or retrying a reply keeps the earlier version; arrows on the message switch between versions
+- Browser: models can open pages in a separate private browser (no saved sign-ins), click, fill in forms and move between pages, with a live view of the page in a panel on the right. It cannot open pages on the PC itself and asks before typing
+- More tools: find files by pattern, several edits in one step, delete and move files (undoable), read Word/Excel/PowerPoint files and images from the workspace, background commands for dev servers, open a page or file on the PC, weather, the time, a plan checklist the model keeps up to date, questions with answer buttons, and scheduling tasks from chat
+- Top bar and activity: back/forward between chats and pages, a chat menu on the title (rename, pin, export, delete), a browser-view button, and an Activity panel listing what the chat produced (pages, code, media, file changes) and used (tools, attachments, recalled chats, background commands)
+- Artifacts page: quick starts for a web page, document, chart, diagram, game or image; filter, search, sort, and grid or list view
 - Image generation through Ollama's experimental image models (where Ollama supports it)
 - Projects: group chats with their own instructions, knowledge files and code folder
 - Code workspace: a coding agent that lists, reads, searches and edits files and runs commands in one folder you choose (asks before changes; reads `AGENTS.md`)
@@ -71,3 +82,5 @@ The icon is embedded from `rsrc_windows_amd64.syso`. To regenerate it from PNGs,
 
 ## How it works
 `J.AI.exe` serves the UI (`index.html`, embedded) on `127.0.0.1:47811`, relays a small allowlist of Ollama API calls (so no CORS setup is needed), runs built-in tools and MCP servers, and opens the UI in an app window. Requests from other websites are rejected.
+
+PDF reading uses [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), bundled in `assets/lib`.

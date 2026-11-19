@@ -147,10 +147,11 @@ func wsTool(name, root, path, content, oldText, newText, query, command string, 
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			return "", err
 		}
+		old, rerr := os.ReadFile(p)
 		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Wrote %s (%d bytes).", rel(p), len(content)), nil
+		return fmt.Sprintf("Wrote %s (%d bytes).", rel(p), len(content)) + recordEdit(root, p, rerr == nil, string(old), content), nil
 	case "edit_file":
 		b, err := os.ReadFile(p)
 		if err != nil {
@@ -169,10 +170,11 @@ func wsTool(name, root, path, content, oldText, newText, query, command string, 
 		} else if c > 1 {
 			return "", fmt.Errorf("old_text appears %d times in %s. Include more surrounding lines so it is unique.", c, rel(p))
 		}
-		if err := os.WriteFile(p, []byte(strings.Replace(s, oldText, newText, 1)), 0o644); err != nil {
+		after := strings.Replace(s, oldText, newText, 1)
+		if err := os.WriteFile(p, []byte(after), 0o644); err != nil {
 			return "", err
 		}
-		return "Edited " + rel(p) + ".", nil
+		return "Edited " + rel(p) + "." + recordEdit(root, p, true, string(b), after), nil
 	case "search_files":
 		if strings.TrimSpace(query) == "" {
 			return "", errors.New("empty query")
