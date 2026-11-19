@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +22,8 @@ import (
 	"sync"
 	"time"
 )
+
+const appVersion = "1.1.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -233,6 +236,93 @@ func fetchURL(raw string) (string, error) {
 	return fmt.Sprintf("URL: %s\nTitle: %s\n\n%s", final, title, text), nil
 }
 
+/* ---------- web/API requests ---------- */
+
+func blockedHost(h string) bool {
+	h = strings.ToLower(strings.Trim(h, "[]"))
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	if ip := net.ParseIP(h); ip != nil && (ip.IsLoopback() || ip.IsUnspecified()) {
+		return true
+	}
+	if ips, err := net.LookupIP(h); err == nil {
+		for _, ip := range ips {
+			if ip.IsLoopback() || ip.IsUnspecified() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func httpRequest(method, raw string, headers map[string]string, body any) (string, error) {
+	method = strings.ToUpper(strings.TrimSpace(method))
+	if method == "" {
+		method = "GET"
+	}
+	switch method {
+	case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD":
+	default:
+		return "", errors.New("unsupported method " + method)
+	}
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", errors.New("URL must start with http:// or https://")
+	}
+	if blockedHost(u.Hostname()) {
+		return "", errors.New("requests to this computer itself are not allowed")
+	}
+	var rd io.Reader
+	switch b := body.(type) {
+	case nil:
+	case string:
+		rd = strings.NewReader(b)
+	default:
+		j, _ := json.Marshal(b)
+		rd = strings.NewReader(string(j))
+		if headers == nil {
+			headers = map[string]string{}
+		}
+		if _, ok := headers["Content-Type"]; !ok {
+			headers["Content-Type"] = "application/json"
+		}
+	}
+	req, err := http.NewRequest(method, u.String(), rd)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "J.AI/"+appVersion)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+		if len(via) >= 5 || blockedHost(r.URL.Hostname()) {
+			return errors.New("redirect blocked")
+		}
+		return nil
+	}}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	text := string(b)
+	if len(text) > 15000 {
+		text = text[:15000] + "\n…[truncated]"
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "HTTP %s\n", resp.Status)
+	for _, h := range []string{"Content-Type", "Location", "Retry-After"} {
+		if v := resp.Header.Get(h); v != "" {
+			fmt.Fprintf(&sb, "%s: %s\n", h, v)
+		}
+	}
+	sb.WriteString("\n" + text)
+	return sb.String(), nil
+}
+
 /* ---------- Python ---------- */
 
 var pyOnce sync.Once
@@ -329,9 +419,12 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a struct {
-		Query string `json:"query"`
-		URL   string `json:"url"`
-		Code  string `json:"code"`
+		Query   string            `json:"query"`
+		URL     string            `json:"url"`
+		Code    string            `json:"code"`
+		Method  string            `json:"method"`
+		Headers map[string]string `json:"headers"`
+		Body    any               `json:"body"`
 	}
 	json.Unmarshal(req.Args, &a)
 	var text string
@@ -343,6 +436,8 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		text, err = fetchURL(a.URL)
 	case "run_python":
 		text, err = runPython(a.Code)
+	case "http_request":
+		text, err = httpRequest(a.Method, a.URL, a.Headers, a.Body)
 	default:
 		err = errors.New("unknown tool")
 	}
@@ -353,13 +448,16 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"text": text})
 }
 
-func infoHandler(w http.ResponseWriter, r *http.Request) {
+func infoHandler(w http.ResponseWriter, r *http.Request, remote bool) {
 	gpuOnce.Do(loadGPU)
 	writeJSON(w, map[string]any{
-		"gpu":       gpuInfo,
-		"python":    findPython() != "",
-		"os":        runtime.GOOS,
-		"optimized": os.Getenv("OLLAMA_FLASH_ATTENTION") == "1" && os.Getenv("OLLAMA_KV_CACHE_TYPE") != "",
+		"gpu":        gpuInfo,
+		"python":     findPython() != "",
+		"os":         runtime.GOOS,
+		"optimized":  os.Getenv("OLLAMA_FLASH_ATTENTION") == "1" && os.Getenv("OLLAMA_KV_CACHE_TYPE") != "",
+		"remote":     remote,
+		"allowTools": !remote || remoteAllowsTools(),
+		"version":    appVersion,
 	})
 }
 

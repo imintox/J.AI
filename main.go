@@ -1,10 +1,14 @@
-// J.AI: a local chat app for Ollama.
-// Serves the embedded UI on 127.0.0.1, relays the few Ollama API calls the UI
-// needs (so no browser CORS setup is required), and opens it in an Edge app window.
+// J.AI: a private desktop chat app for Ollama models.
+// Serves the embedded UI on 127.0.0.1:47811 for the PC window, optionally on port 47812
+// for paired devices, relays an allowlist of Ollama API calls, runs tools and MCP servers,
+// and opens the UI in an Edge/Chrome app window.
 package main
 
 import (
+	"bytes"
 	_ "embed"
+	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -45,7 +49,7 @@ func ollamaURL() *url.URL {
 	return u
 }
 
-// Only accept requests made by our own window (blocks other websites and DNS rebinding).
+// trusted: only our own PC window (blocks other websites and DNS rebinding).
 func trusted(r *http.Request) bool {
 	if r.Host != addr && r.Host != "localhost:"+port {
 		return false
@@ -56,17 +60,11 @@ func trusted(r *http.Request) bool {
 	return true
 }
 
-func main() {
-	ln, err := net.Listen("tcp", addr)
-	if err != nil { // already running: just open another window
-		openWindow()
-		return
-	}
+var lastPing atomic.Int64
 
-	var last atomic.Int64
-	last.Store(time.Now().Unix())
-	touch := func() { last.Store(time.Now().Unix()) }
+func touch() { lastPing.Store(time.Now().Unix()) }
 
+func newProxy() *httputil.ReverseProxy {
 	target := ollamaURL()
 	proxy := httputil.NewSingleHostReverseProxy(target)
 	proxy.FlushInterval = -1 // stream tokens as they arrive
@@ -76,81 +74,168 @@ func main() {
 		r.Host = target.Host
 		r.Header.Del("Origin")
 		r.Header.Del("Referer")
+		r.Header.Del("Cookie")
 	}
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadGateway)
 		w.Write([]byte(`{"error":"Couldn't reach Ollama. Make sure it's running."}`))
 	}
+	return proxy
+}
 
+// newMux builds the app routes. remote=true is the version served to paired devices,
+// which can't change PC settings, delete models, or (unless allowed) run PC-side tools.
+func newMux(remote bool, proxy http.Handler) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		if !trusted(r) || !allowedAPI[r.URL.Path] {
-			http.Error(w, "forbidden", http.StatusForbidden)
-			return
-		}
-		touch()
-		proxy.ServeHTTP(w, r)
-		touch()
-	})
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			if !trusted(r) {
+			if !remote && !trusted(r) {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			touch()
+			if !remote {
+				touch()
+			}
 			h(w, r)
 		}
 	}
-	mux.HandleFunc("/jai/info", guard(infoHandler))
-	mux.HandleFunc("/jai/tool", guard(toolHandler))
-	mux.HandleFunc("/jai/optimize", guard(optimizeHandler))
+	localOnly := func(h http.HandlerFunc) http.HandlerFunc {
+		if remote {
+			return func(w http.ResponseWriter, r *http.Request) {
+				writeJSON(w, map[string]any{"error": "This can only be changed on the PC running J.AI."})
+			}
+		}
+		return guard(h)
+	}
+	mux.HandleFunc("/api/", guard(func(w http.ResponseWriter, r *http.Request) {
+		if !allowedAPI[r.URL.Path] || (remote && r.URL.Path == "/api/delete") {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		proxy.ServeHTTP(w, r)
+		if !remote {
+			touch()
+		}
+	}))
+	mux.HandleFunc("/jai/info", guard(func(w http.ResponseWriter, r *http.Request) { infoHandler(w, r, remote) }))
+	mux.HandleFunc("/jai/tool", guard(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+		if remote {
+			var h struct{ Name string }
+			json.Unmarshal(body, &h)
+			if (h.Name == "run_python" || h.Name == "http_request") && !remoteAllowsTools() {
+				writeJSON(w, map[string]any{"error": "This tool can only run from the PC. Allow it in J.AI Settings → Phone & API on the PC."})
+				return
+			}
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		toolHandler(w, r)
+	}))
 	mux.HandleFunc("/jai/size", guard(sizeHandler))
-	mux.HandleFunc("/jai/mcp", guard(mcpHandler))
-	mux.HandleFunc("/jai/mcp/call", guard(mcpCallHandler))
+	mux.HandleFunc("/jai/state", guard(stateHandler))
+	mux.HandleFunc("/jai/mcp", guard(func(w http.ResponseWriter, r *http.Request) {
+		if remote && r.Method != http.MethodGet {
+			writeJSON(w, map[string]any{"error": "MCP servers can only be changed on the PC."})
+			return
+		}
+		mcpHandler(w, r)
+	}))
+	mux.HandleFunc("/jai/mcp/call", guard(func(w http.ResponseWriter, r *http.Request) {
+		if remote && !remoteAllowsTools() {
+			writeJSON(w, map[string]any{"error": "MCP tools can only run from the PC. Allow them in J.AI Settings → Phone & API on the PC."})
+			return
+		}
+		mcpCallHandler(w, r)
+	}))
+	mux.HandleFunc("/jai/optimize", localOnly(optimizeHandler))
+	mux.HandleFunc("/jai/remote", localOnly(remoteConfigHandler))
+	mux.HandleFunc("/jai/quit", localOnly(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
+		go func() { time.Sleep(300 * time.Millisecond); shutdown(0) }()
+	}))
 	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
-		if trusted(r) {
+		if !remote && trusted(r) {
 			touch()
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if !trusted(r) || r.URL.Path != "/" {
+		if (!remote && !trusted(r)) || r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
 		}
-		touch()
+		if !remote {
+			touch()
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Write(page)
 	})
+	return mux
+}
 
-	go (&http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+func shutdown(code int) {
+	flushState()
+	mcpStopAll()
+	stopRemote()
+	os.Exit(code)
+}
 
-	defer mcpStopAll()
-	browserExited := openWindow()
+func main() {
+	background := false
+	for _, a := range os.Args[1:] {
+		if a == "--background" {
+			background = true
+		}
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil { // already running: just open another window
+		if !background {
+			openWindow()
+		}
+		return
+	}
+	loadState()
+	loadRemote()
+	go stateSaver()
+	touch()
+
+	proxy := newProxy()
+	remoteH = remoteGate(newMux(true, proxy), proxy)
+	go (&http.Server{Handler: newMux(false, proxy), ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+	if remoteEnabled() {
+		startRemote()
+	}
+
+	var browserExited <-chan struct{}
+	if !background {
+		browserExited = openWindow()
+	}
 	started := time.Now()
 	for {
 		select {
 		case <-browserExited:
 			// Our own app window closed (it ran for a while, so it wasn't a hand-off).
-			if time.Since(started) > 8*time.Second {
-				return
+			if time.Since(started) > 8*time.Second && !remoteEnabled() {
+				shutdown(0)
 			}
 			browserExited = nil
 		case <-time.After(5 * time.Second):
 		}
-		// Fallback: quit once no window has pinged for a while.
-		if time.Now().Unix()-last.Load() > 150 {
-			return
+		// Keep running for phones while Phone & API access is on; otherwise quit once
+		// no window has pinged for a while.
+		if !remoteEnabled() && time.Now().Unix()-lastPing.Load() > 150 {
+			shutdown(0)
 		}
 	}
 }
 
-// openWindow opens the UI in an Edge (or Chrome) app window with its own profile,
-// so chats are stored separately and the window looks like a normal desktop app.
+// openWindow opens the UI in an Edge (or Chrome) app window with its own profile.
 func openWindow() <-chan struct{} {
 	u := "http://" + addr + "/"
 	profile := filepath.Join(os.Getenv("LOCALAPPDATA"), "J.AI", "window")

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"os"
 	"os/exec"
 	"strconv"
 	"syscall"
@@ -24,3 +25,19 @@ func killTree(c *exec.Cmd) {
 		c.Process.Kill()
 	}
 }
+
+// setStartup adds or removes J.AI from "start when Windows starts" (runs in the background).
+func setStartup(on bool) {
+	key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+	if on {
+		exe, err := os.Executable()
+		if err != nil {
+			return
+		}
+		hideRun(exec.Command("reg.exe", "add", key, "/v", "J.AI", "/t", "REG_SZ", "/d", `"`+exe+`" --background`, "/f"))
+	} else {
+		hideRun(exec.Command("reg.exe", "delete", key, "/v", "J.AI", "/f"))
+	}
+}
+
+func hideRun(c *exec.Cmd) { hide(c); c.Run() }

@@ -11,3 +11,5 @@ func killTree(c *exec.Cmd) {
 		c.Process.Kill()
 	}
 }
+
+func setStartup(on bool) {}
