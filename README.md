@@ -14,6 +14,7 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Phone access: pair your phone with a 6-digit code and chat from its browser on your home network; chats sync between devices
 - API for other apps: OpenAI-compatible endpoint protected by an API key
 - Web request tool: models can call web APIs (asks before every request)
+- Studio: image, video and audio generation on your GPU through a local ComfyUI (built-in text-to-image, plus any ComfyUI workflow you add)
 - Image generation through Ollama's experimental image models (where Ollama supports it)
 - Projects: group chats with their own instructions, knowledge files and code folder
 - Code workspace: a coding agent that lists, reads, searches and edits files and runs commands in one folder you choose (asks before changes; reads `AGENTS.md`)

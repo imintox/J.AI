@@ -315,6 +315,8 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
 .hubtop p{flex:1;margin:0;min-width:200px}
 .thumbf{height:150px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:#fff;cursor:pointer}
 .thumbf iframe{width:200%;height:300px;border:0;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+.media{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.media img,.media video{max-width:100%;max-height:420px;border-radius:12px;border:1px solid var(--border);display:block}.media audio{width:100%}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px}.sgrid>div{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);font-size:12px;color:var(--faint)}.sgrid img,.sgrid video{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}.sgrid p{margin:0;padding:7px 9px;display:flex;gap:6px;align-items:center}.sgrid p span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgrid a{color:var(--accent2)}.sgrid svg{width:15px;height:15px}
 .thumbf pre{margin:0;padding:8px 10px;font:10.5px/1.4 var(--mono);color:var(--codetx);background:var(--code);height:100%;overflow:hidden;white-space:pre}
 .form{display:grid;gap:8px;border:1px solid var(--border);border-radius:13px;padding:14px;background:var(--bg);margin:12px 0}
 .form .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -348,6 +350,7 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
   .mbar,.mbody{padding-left:14px;padding-right:14px}
   .hint{display:none}
   .hubtop p{flex-basis:100%}
+  .form .r select{flex:1 1 100%!important;max-width:100%}
   .irow{flex-wrap:wrap}.irow .sl{flex-basis:100%}
 }
 </style>
@@ -364,6 +367,7 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
     <button class="navbtn new" id="newBtn"><span class="ic" data-i="plus"></span>New chat</button>
     <button class="navbtn" data-hub="projects"><span class="ic" data-i="folder"></span>Projects</button>
     <button class="navbtn" data-hub="artifacts"><span class="ic" data-i="layers"></span>Artifacts</button>
+    <button class="navbtn" data-hub="studio"><span class="ic" data-i="palette"></span>Studio</button>
     <button class="navbtn" data-hub="plugins"><span class="ic" data-i="plug"></span>Plugins</button>
     <button class="navbtn" data-hub="tasks"><span class="ic" data-i="clock"></span>Scheduled</button>
     <button class="navbtn" id="modelsBtn"><span class="ic" data-i="cube"></span>Models</button>
@@ -601,13 +605,13 @@ const TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|js|mjs|ts|ts
 const $=s=>document.querySelector(s);
 const KEY='jai.v1';
 const DEF={name:'',work:'',prefs:'',theme:'dark',font:'sans',size:'m',model:'',think:false,style:'normal',numCtx:'auto',keepAlive:'30m',temperature:'',system:'',sendEnter:true,
-  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true,agents:true,plan:false},askAll:false,workspace:'',hookAfterEdit:'',projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
+  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true,agents:true,plan:false},askAll:false,workspace:'',hookAfterEdit:'',workflows:[],studio:{gen:'builtin',ckpt:'',size:'1024x1024',neg:''},projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}})()||{};
 S.convos=Array.isArray(S.convos)?S.convos:[];
 S.memory=Array.isArray(S.memory)?S.memory:[];
 S.allow=S.allow||{};
 S.settings={...DEF,...(S.settings||{})};S.settings.tools={...DEF.tools,...(S.settings.tools||{})};
-const set=S.settings;
+const set=S.settings;set.workflows=Array.isArray(set.workflows)?set.workflows:[];set.studio={gen:'builtin',ckpt:'',size:'1024x1024',neg:'',...(set.studio||{})};S.studioItems=Array.isArray(S.studioItems)?S.studioItems:[];
 set.projects=Array.isArray(set.projects)?set.projects:[];set.skills={installed:[...(set.skills?.installed||[])],custom:[...(set.skills?.custom||[])]};
 S.convos.forEach(c=>c.messages.forEach(m=>{delete m.streaming;(m.calls||[]).forEach(k=>{if(k.status==='ask'||k.status==='running'||k.status==='pending')k.status='denied'})}));
 let models=[],modelInfo={},connOk=false,pending=[],editingId=null,query='',stick=true,psT=0,loadingModel='',info={gpu:{},python:false,remote:false,allowTools:true},mcp={servers:[],tools:[],config:'',path:''},mcpLoading=false,setTab='profile',mTab='discover';
@@ -766,12 +770,12 @@ function msgHtml(m,last){
   }
   return `<div class="msg ai" data-mid="${m.id}">${aiInner(m,last)}</div>`;
 }
-const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
+const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',generate_image:a=>`Generated image: <b>${esc((a.prompt||'').slice(0,60))}</b>`,generate_video:a=>`Generated video: <b>${esc((a.prompt||'').slice(0,60))}</b>`,run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
 const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined'};
 function toolHtml(k){
   const lab=k.server?`${k.status==='ask'?'Wants to use':'Used'} <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`);
   const ic=k.server?I.plug:k.tool==='web_search'||k.tool==='fetch_url'||k.tool==='http_request'?I.globe:k.tool==='calculator'?I.calc:k.tool==='remember'?I.brain:k.tool==='run_python'?I.py:I.code;
-  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div><pre>${esc(String(k.result).slice(0,6000))}</pre>`:''}</div></details>${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button><button class="btn sm" data-always="${k.id}">Always allow</button><button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
+  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div><pre>${esc(String(k.result).slice(0,6000))}</pre>`:''}</div></details>${k.media?`<div class="tool-b">${mediaHtml(k.media)}</div>`:''}${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button><button class="btn sm" data-always="${k.id}">Always allow</button><button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
 }
 function aiInner(m,last){
   let h='';
@@ -961,6 +965,7 @@ function activeToolDefs(cp,c,sub){
     d.push(fn('edit_file','Replace one exact piece of text in a file. old_text must match the file exactly and appear once. The user approves it.',{path:{type:'string'},old_text:{type:'string'},new_text:{type:'string'}},['path','old_text','new_text']));
     d.push(fn('run_command','Run a shell command in the workspace folder (tests, builds, git). The user approves each command. 120 second limit.',{command:{type:'string'}},['command']));
   }
+  if(comfy.ok&&!sub){if(comfy.checkpoints.length||set.workflows.some(w=>w.kind==='image'))d.push(fn('generate_image','Create an image from a text description with the image generator on the user\'s PC. The image is shown to the user. Write a detailed visual prompt.',{prompt:{type:'string'}},['prompt']));if(set.workflows.some(w=>w.kind==='video'))d.push(fn('generate_video','Create a short video from a text description with the video generator on the user\'s PC. Takes a few minutes.',{prompt:{type:'string'}},['prompt']))}
   if(t.agents&&!sub)d.push(fn('run_subagent','Hand one self-contained part of a big task to a sub-agent that works with a fresh context and reports back. It can search the web, calculate, and read (not change) workspace files. Give it complete instructions, because it cannot see this conversation.',{task:{type:'string',description:'Full instructions for the sub-agent'}},['task']));
   if(t.mcp&&pcTools()&&!sub)for(const x of mcp.tools)d.push({type:'function',function:{name:x.fname,description:(x.description||x.name).slice(0,1024),parameters:x.inputSchema&&typeof x.inputSchema==='object'?x.inputSchema:{type:'object',properties:{}}}});
   const RO=['write_file','edit_file','run_command','run_python','http_request','remember'];
@@ -1005,6 +1010,7 @@ async function execTool(k,signal,c){
       return runJS(`with(Math){(${ex})}`,3000);
     }
     case 'run_javascript':return runJS(String(a.code||''));
+    case 'generate_image':case 'generate_video':{const kind=k.tool==='generate_video'?'video':'image';try{const media=await studioRun(String(a.prompt||''),kind,signal);return {text:`Generated ${media.length} ${kind}${media.length===1?'':'s'}. It is now shown to the user.`,media}}catch(e){if(e.name==='AbortError')throw e;return {error:String(e.message||e)}}}
     case 'run_subagent':return subAgent(String(a.task||''),c,signal);
     case 'remember':{const f=String(a.fact||'').trim().slice(0,300);if(!f)return {error:'Empty fact'};if(!S.memory.some(m=>m.text.toLowerCase()===f.toLowerCase()))S.memory.push({id:uid(),text:f,ts:Date.now()});save();return {text:'Saved to memory.'}}
   }
@@ -1025,6 +1031,7 @@ async function runCalls(c,m){
     if(WS_TOOLS.includes(k.tool))k.root=wsRoot(c);
     k.status='running';paintMsg(m);
     let r;try{r=await execTool(k,ctrl.signal,c);if(!r.error&&set.hookAfterEdit.trim()&&(k.tool==='write_file'||k.tool==='edit_file')&&k.root){const h=await api('/jai/tool',{name:'run_command',args:{root:k.root,command:set.hookAfterEdit.replaceAll('{file}',String(k.args.path||''))}},{signal:ctrl.signal});r.text+='\n\n[after-edit hook]\n'+(h.text||h.error||'')}}catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
+    if(r.media)k.media=r.media;
     k.status=r.error?'error':'done';k.result=r.error&&!r.text?'Error: '+r.error:r.text;paintMsg(m);save();
   }
   if(running.get(c.id)===ctrl)running.delete(c.id);
@@ -1350,7 +1357,7 @@ let hubTab='projects',hubDraft=null,hubArts=[],tasks=[],taskT=0;
 const allSkills=()=>[...SKILLS.map(([id,cmd,name,desc,prompt])=>({id,cmd,name,desc,prompt})),...set.skills.custom];
 const mySkills=()=>allSkills().filter(x=>set.skills.installed.includes(x.id));
 const mcpCfg=()=>{try{const j=JSON.parse(mcp.config||'{}');j.mcpServers=j.mcpServers||{};return j}catch{return {mcpServers:{}}}};
-function openHub(tab){hubTab=tab;hubDraft=null;renderHub();$('#hubDlg').showModal();closeSideMobile();if(tab==='tasks')loadTasks()}
+function openHub(tab){hubTab=tab;hubDraft=null;renderHub();$('#hubDlg').showModal();closeSideMobile();if(tab==='tasks')loadTasks();if(tab==='studio')loadComfy()}
 document.querySelectorAll('[data-hub]').forEach(b=>b.addEventListener('click',()=>openHub(b.dataset.hub)));
 $('#projbar').addEventListener('click',e=>{if(e.target.closest('button')){S.projectId=null;persist();render()}});
 function collectArtifacts(){const out=[];
@@ -1362,7 +1369,7 @@ function collectArtifacts(){const out=[];
   return out.sort((a,b)=>b.ts-a.ts).slice(0,80)}
 function schedText(t){const tm=t.time||'09:00';return t.kind==='once'?'Once, '+new Date(t.at*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):t.kind==='hourly'?'Every hour':t.kind==='daily'?'Every day at '+tm:t.kind==='weekdays'?'Weekdays at '+tm:`Every ${DAYS[t.weekday]||'week'} at ${tm}`}
 function renderHub(){
-  $('#hubTitle').textContent={projects:'Projects',artifacts:'Artifacts',plugins:'Plugins',tasks:'Scheduled tasks'}[hubTab];
+  $('#hubTitle').textContent={projects:'Projects',artifacts:'Artifacts',plugins:'Plugins',tasks:'Scheduled tasks',studio:'Studio'}[hubTab];
   const d=hubDraft;let h='';
   if(hubTab==='projects'){
     if(d&&d._t==='project')h=`<div class="form"><input class="inp" data-d="name" placeholder="Project name" value="${esc(d.name)}" maxlength="60"><input class="inp" data-d="desc" placeholder="What is it for? (optional)" value="${esc(d.desc)}" maxlength="160"><textarea data-d="instructions" placeholder="Instructions J.AI follows in every chat in this project (tone, goals, rules)…">${esc(d.instructions)}</textarea>
@@ -1388,15 +1395,24 @@ function renderHub(){
       <div class="r"><span class="sp"></span><button class="btn sm" data-h="back">Cancel</button><button class="btn primary sm" data-h="taskSave">Save task</button></div></div>`;
     else h=`<div class="hubtop"><p class="desc">Prompts that run on a schedule. Each result arrives as a new chat on every device. J.AI keeps running in the background while a task is on (quit it from Settings → Phone & API). Runs missed while the PC was off happen at the next start.</p><button class="btn primary sm" data-h="taskNew">${I.plus}New task</button></div>`+tasks.map(t=>`<div class="irow"><div class="sl"><b>${esc(t.name)}</b><small>${esc(schedText(t))} · ${esc(shortName(t.model))}${t.web?' · web':''}<br>${t.running?'Running now…':t.enabled&&t.nextRun?'Next: '+new Date(t.nextRun*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Off'}${t.lastStatus?' · Last: '+esc(t.lastStatus.slice(0,90)):''}</small></div><button class="btn sm" data-h="taskRun" data-id="${t.id}"${t.running?' disabled':''}>Run now</button><button class="sw${t.enabled?' on':''}" data-h="taskToggle" data-id="${t.id}" aria-label="toggle"></button><button class="iconbtn" data-h="taskDel" data-id="${t.id}" title="Delete">${I.trash}</button></div>`).join('')+(tasks.length?'':'<p class="desc">No scheduled tasks yet.</p>');
   }
+  if(hubTab==='studio')h=studioHtml(d);
   const b=$('#hubBody'),st=b.scrollTop;b.innerHTML=h;b.scrollTop=st;
 }
 async function loadTasks(body){try{const j=await api('/jai/tasks',body);tasks=j.tasks||[];if(j.error)toast(j.error)}catch{}
   if($('#hubDlg').open&&hubTab==='tasks'&&!hubDraft)renderHub();
   clearInterval(taskT);taskT=setInterval(()=>{if(!$('#hubDlg').open||hubTab!=='tasks'){clearInterval(taskT);return}if(!hubDraft)api('/jai/tasks').then(j=>{if(JSON.stringify(j.tasks)!==JSON.stringify(tasks)){tasks=j.tasks||[];renderHub()}}).catch(()=>{})},4000)}
-$('#hubBody').addEventListener('input',e=>{const k=e.target.dataset.d;if(!k||!hubDraft)return;hubDraft[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='kind')renderHub()});
+$('#hubBody').addEventListener('input',e=>{if(e.target.id==='stPrompt'){studioDraft=e.target.value;return}const sk=e.target.dataset.st;if(sk){set.studio[sk]=e.target.value;save();if(sk==='gen')renderHub();return}const k=e.target.dataset.d;if(!k||!hubDraft)return;hubDraft[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='kind')renderHub()});
 $('#hubBody').addEventListener('click',async e=>{
   const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const a=b.dataset.h,id=b.dataset.id,d=hubDraft;
   if(a==='back'){hubDraft=null;renderHub()}
+  if(a==='comfyRetry'){b.textContent='Checking…';await loadComfy();if(!comfy.ok){toast('Still not found. Is ComfyUI open?');renderHub()}}
+  if(a==='wfNew'){hubDraft={_t:'wf',name:'',kind:'video',json:''};renderHub()}
+  if(a==='wfSave'){try{const j=JSON.parse(d.json.replaceAll('{prompt}','x').replace(/"\{seed\}"/g,'1'));if(!Object.values(j).some(n=>n&&n.class_type))throw 0}catch{toast('That is not a ComfyUI workflow in API format');return}if(!d.json.includes('{prompt}')){toast('Put {prompt} where the prompt text goes');return}if(!d.name.trim()){toast('Give it a name');return}const w={id:uid(),name:d.name.trim(),kind:d.kind,json:d.json};set.workflows.push(w);set.studio.gen=w.id;hubDraft=null;save();renderHub();updateComposer()}
+  if(a==='wfDel'&&confirm('Remove this workflow?')){set.workflows=set.workflows.filter(w=>w.id!==set.studio.gen);set.studio.gen='builtin';save();renderHub()}
+  if(a==='stStop'&&studioCtrl)studioCtrl.abort();
+  if(a==='stGo'){const wf=set.workflows.find(w=>w.id===set.studio.gen);studioBusy='1';studioCtrl=new AbortController();renderHub();
+    try{await studioRun(studioDraft,wf?wf.kind:'image',studioCtrl.signal,set.studio.gen);toast('Done')}catch(e){if(e.name!=='AbortError')toast(String(e.message||e).slice(0,200))}
+    studioBusy='';studioCtrl=null;if($('#hubDlg').open&&hubTab==='studio'&&!hubDraft)renderHub()}
   if(a==='projNew'){hubDraft={_t:'project',id:'',name:'',desc:'',instructions:'',workspace:'',files:[]};renderHub()}
   if(a==='projEdit'){const p=set.projects.find(x=>x.id===id);hubDraft={_t:'project',...p,files:[...(p.files||[])]};renderHub()}
   if(a==='projSave'){if(!d.name.trim()){toast('Give the project a name');return}const p={id:d.id||uid(),name:d.name.trim(),desc:d.desc.trim(),instructions:d.instructions,workspace:(d.workspace||'').trim(),files:d.files};const i=set.projects.findIndex(x=>x.id===p.id);if(i>=0)set.projects[i]=p;else set.projects.push(p);hubDraft=null;save();renderHub();render()}
@@ -1427,6 +1443,49 @@ function slashUpdate(){const p=$('#slashPop'),m=input.value.match(/^\/([\w-]*)$/
   p.innerHTML='<div class="ph">Skills</div>'+l.map(x=>`<button class="mi" data-slash="${esc(x.cmd)}"><span class="mic">${I.bolt}</span><span class="mt">/${esc(x.cmd)}<small>${esc(x.desc)}</small></span></button>`).join('')+`<hr><button class="mi" data-slash=""><span class="mic">${I.plug}</span><span class="mt">Get more skills</span></button>`;p.style.left='0';p.style.maxHeight=Math.max(160,box.getBoundingClientRect().top-12)+'px';p.hidden=false}
 input.addEventListener('input',slashUpdate);
 $('#slashPop').addEventListener('click',e=>{const b=e.target.closest('[data-slash]');if(!b)return;closePops();if(!b.dataset.slash){input.value='';openHub('plugins');return}input.value='/'+b.dataset.slash+' ';input.focus();updateComposer()});
+
+/* ================= studio (ComfyUI) ================= */
+let comfy={ok:false,url:'',checkpoints:[]},studioBusy='',studioCtrl=null;
+const SIZES=['512x512','768x768','1024x1024','1216x832','832x1216','1344x768','768x1344'];
+function mediaHtml(l){return `<div class="media">${l.map(x=>x.type==='video'?`<video controls loop src="${esc(x.url)}"></video>`:x.type==='audio'?`<audio controls src="${esc(x.url)}"></audio>`:`<a href="${esc(x.url)}" download title="Download"><img src="${esc(x.url)}" loading="lazy" alt="Generated image"></a>`).join('')}</div>`}
+async function loadComfy(){try{const j=await api('/jai/comfy/status');comfy={ok:!!j.ok,url:j.url||'',checkpoints:j.checkpoints||[]}}catch{comfy={ok:false,url:'',checkpoints:[]}}
+  if(comfy.checkpoints.length&&!comfy.checkpoints.includes(set.studio.ckpt))set.studio.ckpt=comfy.checkpoints[0];
+  updateComposer();if($('#hubDlg').open&&hubTab==='studio'&&!hubDraft)renderHub()}
+function builtinFlow(ckpt,prompt,neg,w,h){return {"3":{class_type:"KSampler",inputs:{seed:Math.floor(Math.random()*1e15),steps:25,cfg:7,sampler_name:"euler",scheduler:"normal",denoise:1,model:["4",0],positive:["6",0],negative:["7",0],latent_image:["5",0]}},"4":{class_type:"CheckpointLoaderSimple",inputs:{ckpt_name:ckpt}},"5":{class_type:"EmptyLatentImage",inputs:{width:w,height:h,batch_size:1}},"6":{class_type:"CLIPTextEncode",inputs:{text:prompt,clip:["4",1]}},"7":{class_type:"CLIPTextEncode",inputs:{text:neg||'',clip:["4",1]}},"8":{class_type:"VAEDecode",inputs:{samples:["3",0],vae:["4",2]}},"9":{class_type:"SaveImage",inputs:{filename_prefix:"JAI",images:["8",0]}}}}
+function mediaType(n){return /\.(mp4|webm|mov|mkv)$/i.test(n)?'video':/\.(wav|mp3|flac|ogg)$/i.test(n)?'audio':'image'}
+async function studioRun(prompt,kind,signal,genId){
+  if(!prompt.trim())throw new Error('Describe what to generate');
+  if(!comfy.ok){await loadComfy();if(!comfy.ok)throw new Error('ComfyUI is not running on the PC. Open ComfyUI, then try again.')}
+  let wf=genId&&genId!=='builtin'?set.workflows.find(w=>w.id===genId):null;
+  if(!wf&&(kind==='video'||genId===undefined&&set.studio.gen!=='builtin'||!comfy.checkpoints.length))wf=set.workflows.find(w=>w.kind===kind&&w.id===set.studio.gen)||set.workflows.find(w=>w.kind===kind);
+  let flow;
+  if(wf){const q=JSON.stringify(prompt).slice(1,-1);try{flow=JSON.parse(wf.json.replaceAll('{prompt}',q).replace(/"\{seed\}"/g,String(Math.floor(Math.random()*1e15))))}catch{throw new Error(`The workflow "${wf.name}" is not valid JSON`)}}
+  else{if(kind!=='image')throw new Error('No video workflow is set up. Add one in Studio.');if(!comfy.checkpoints.length)throw new Error('ComfyUI has no image models (checkpoints) installed yet.');const [w,h]=set.studio.size.split('x').map(Number);flow=builtinFlow(set.studio.ckpt||comfy.checkpoints[0],prompt,set.studio.neg,w,h)}
+  const j=await api('/jai/comfy/prompt',{prompt:flow,client_id:'jai'},{signal});
+  if(j.error||!j.prompt_id)throw new Error('ComfyUI rejected the job: '+String(typeof j.error==='string'?j.error:j.error?.message||JSON.stringify(j.node_errors||j)).slice(0,300));
+  if(signal)signal.addEventListener('abort',()=>api('/jai/comfy/interrupt',{}).catch(()=>{}),{once:true});
+  for(let i=0;i<1200;i++){
+    await new Promise((res,rej)=>{const t=setTimeout(res,1500);if(signal)signal.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('stopped','AbortError'))},{once:true})});
+    const h=(await api('/jai/comfy/history?id='+encodeURIComponent(j.prompt_id),undefined,{signal}))[j.prompt_id];if(!h)continue;
+    if(h.status&&h.status.status_str==='error')throw new Error('ComfyUI hit an error while generating. Check the ComfyUI window for details.');
+    const media=[];for(const o of Object.values(h.outputs||{}))for(const v of Object.values(o))if(Array.isArray(v))for(const f of v)if(f&&f.filename&&f.type!=='temp')media.push({type:mediaType(f.filename),url:`/jai/comfy/view?filename=${encodeURIComponent(f.filename)}&subfolder=${encodeURIComponent(f.subfolder||'')}&type=${encodeURIComponent(f.type||'output')}`});
+    if(media.length||(h.status&&h.status.completed)){if(!media.length)throw new Error('The workflow finished but saved nothing. It needs a Save Image or Save Video node.');
+      S.studioItems.unshift(...media.map(m=>({...m,prompt:prompt.slice(0,200),ts:Date.now()})));S.studioItems=S.studioItems.slice(0,80);persist();return media}
+  }
+  throw new Error('Timed out waiting for ComfyUI');
+}
+function studioHtml(d){
+  if(d&&d._t==='wf')return `<div class="form"><input class="inp" data-d="name" placeholder="Name, e.g. Wan video" value="${esc(d.name)}" maxlength="40"><div class="r"><select data-d="kind">${['image','video','audio'].map(k=>`<option${d.kind===k?' selected':''}>${k}</option>`).join('')}</select></div><textarea data-d="json" class="mono" spellcheck="false" placeholder='Paste the workflow JSON in API format. Put {prompt} where the prompt text goes. Optional: "{seed}" for a random seed.' style="min-height:180px;font:12px var(--mono)">${esc(d.json)}</textarea><div class="r"><span class="sp"></span><button class="btn sm" data-h="back">Cancel</button><button class="btn primary sm" data-h="wfSave">Save workflow</button></div></div>`;
+  if(!comfy.ok)return `<div class="hubtop"><p class="desc">Studio makes images, video and audio on your own GPU through <b>ComfyUI</b>, a free open-source generator. J.AI doesn't see it running yet.</p><button class="btn sm" data-h="comfyRetry">Check again</button></div><div class="think" style="padding:4px 0"><div class="md"><ol><li>Install <b>ComfyUI Desktop</b> from its official site, <code>comfy.org</code>, and open it.</li><li>In ComfyUI, pick a starter template (for example an SDXL or FLUX image template, or a Wan video template) and let it download the model files it asks for.</li><li>Leave ComfyUI open and press <b>Check again</b>. J.AI looks for it on this PC at ports 8188 and 8000.</li></ol><p>Video models are large. On a 16 GB GPU, pick the smaller or quantized video templates.</p></div></div>`;
+  const st=set.studio,gens=[['builtin','Text to image (built in)'],...set.workflows.map(w=>[w.id,`${w.name} (${w.kind})`])];
+  return `<div class="form"><textarea id="stPrompt" placeholder="Describe the image or video you want…">${esc(studioDraft)}</textarea>
+  <div class="r"><select data-st="gen" style="flex:1">${gens.map(([v,l])=>`<option value="${v}"${st.gen===v?' selected':''}>${esc(l)}</option>`).join('')}</select>${st.gen==='builtin'?`<select data-st="ckpt" style="flex:1;max-width:100%">${comfy.checkpoints.length?comfy.checkpoints.map(c=>`<option${st.ckpt===c?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">No image models in ComfyUI yet</option>'}</select><select data-st="size">${SIZES.map(z=>`<option${st.size===z?' selected':''}>${z}</option>`).join('')}</select>`:''}</div>
+  ${st.gen==='builtin'?`<input class="inp" data-st="neg" placeholder="Things to avoid (optional), e.g. blurry, text, watermark" value="${esc(st.neg)}">`:''}
+  <div class="r"><span class="fit ok"><i></i>ComfyUI connected</span><span class="sp"></span>${st.gen!=='builtin'?`<button class="btn sm danger" data-h="wfDel">Remove workflow</button>`:''}<button class="btn sm" data-h="wfNew">Add workflow</button>${studioBusy?`<button class="btn sm" data-h="stStop">Stop</button>`:''}<button class="btn primary sm" data-h="stGo"${studioBusy?' disabled':''}>${studioBusy?'Generating…':'Generate'}</button></div></div>
+  <p class="desc">The built-in generator works with standard image checkpoints (SD 1.5, SDXL). For video, FLUX or anything else, add its ComfyUI workflow. Models with tool support can also call the generator from a chat.</p>
+  <div class="sgrid">${S.studioItems.map(x=>`<div>${x.type==='video'?`<video controls loop preload="metadata" src="${esc(x.url)}"></video>`:x.type==='audio'?`<audio controls src="${esc(x.url)}" style="width:100%"></audio>`:`<img src="${esc(x.url)}" loading="lazy" alt="">`}<p><span title="${esc(x.prompt)}">${esc(x.prompt)}</span><a href="${esc(x.url)}" download title="Download">${I.download}</a></p></div>`).join('')}</div>`;
+}
+let studioDraft='';
 
 /* ================= sync between devices ================= */
 let remote=null,remT=0,srvRev=0,syncReady=false,syncT=0,pushing=false,memSig='',profSig='';const lastSig={};
@@ -1630,7 +1689,7 @@ if(S.sideHidden&&!mobile())$('#app').classList.add('side-hidden');
 render();
 const splashAt=Date.now();
 Promise.all([loadInfo().then(()=>checkConn()),startSync()]).finally(()=>setTimeout(()=>{$('#splash').classList.add('hide');focusInput()},Math.max(0,1200-(Date.now()-splashAt))));
-loadMCP();
+loadMCP();loadComfy();setInterval(()=>{if(!document.hidden)loadComfy()},60000);
 </script>
 </body>
 </html>
