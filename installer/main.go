@@ -25,7 +25,7 @@ var app []byte
 
 const (
 	appName   = "J.AI"
-	version   = "1.10.0"
+	version   = "1.10.2"
 	publisher = "imintox"
 	regKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\J.AI`
 
@@ -219,7 +219,8 @@ func wingetCmd(id string) string {
 // console runs a command line in a visible console window (so downloads show progress) and waits.
 func console(title, cmdline string) error {
 	c := exec.Command(`C:\Windows\System32\cmd.exe`)
-	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, CmdLine: `cmd.exe /c title ` + title + ` & ` + cmdline}
+	// Go points the child's output at NUL, so send it back to the new console window (CON).
+	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, CmdLine: `cmd.exe /c title ` + title + ` & (` + cmdline + ` & echo. & echo Finished. This window closes in a few seconds. & timeout /t 4 /nobreak >NUL) >CON 2>&1 <CON`}
 	return c.Run()
 }
 

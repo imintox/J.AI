@@ -598,7 +598,6 @@ const CATALOG=[
     ['huihui_ai/devstral-abliterated:24b','Devstral 24B','Agentic coding.',['tools']],
     ['huihui_ai/gemma-4-abliterated:e4b','Gemma 4 E4B','Small Gemma, quick replies.',['vision']],
     ['huihui_ai/gemma-4-abliterated:31b','Gemma 4 31B','Largest Gemma 4. Slow on 16 GB.',['vision']],
-    ['huihui_ai/gemma3-abliterated:12b','Gemma 3 12B','Older Gemma, reads images.',['vision']],
     ['huihui_ai/magistral-abliterated:24b','Magistral 24B','Mistral reasoning model.',['think']],
     ['huihui_ai/phi4-abliterated:14b','Phi-4 14B','Compact Microsoft model.',[]],
     ['huihui_ai/phi4-mini-abliterated:3.8b','Phi-4 Mini','Very small, uses tools.',['tools']],
@@ -1024,7 +1023,7 @@ async function subAgent(task,c,signal){
   const msgs=[{role:'system',content:`You are a sub-agent of J.AI working on one part of a larger task. Work on your own, use your tools when they help, and finish with a clear, complete report of what you found. Do not ask questions.${root?` You can read files in the code workspace at ${root} (paths are relative to it), but not change them.`:''}`},{role:'user',content:task}];
   let steps=0;
   for(let i=0;i<9;i++){
-    const body={model,messages:msgs,stream:false,keep_alive:keepAlive(),options:{num_ctx:Math.max(ctxFor(model),root?16384:8192)}};
+    const body={model,messages:msgs,stream:false,keep_alive:keepAlive(),options:{num_ctx:pickCtx(model,Math.max(ctxFor(model),root?16384:8192))}};
     if(defs.length&&i<8)body.tools=defs;if(has(cp,'thinking'))body.think=false;
     const j=await api('/api/chat',body,{signal});if(j.error)return {error:'Sub-agent failed: '+j.error};
     const msg=j.message||{},calls=msg.tool_calls||[];
@@ -1088,7 +1087,7 @@ async function memoryPass(c){
   const text=us.slice(from).map(m=>m.content).join('\n').slice(-2000);c.memAt=us.length;persist();
   if(text.length<15||!/\b(i|i'm|im|i've|my|me|mine|we|our|remember|prefer|always|never)\b/i.test(text))return;
   const model=[...c.messages].reverse().find(m=>m.model)?.model||set.model;if(!model||isImg(model,caps[model]))return;
-  const body={model,stream:false,keep_alive:keepAlive(),format:{type:'object',properties:{facts:{type:'array',items:{type:'string'}}},required:['facts']},options:{temperature:0,num_predict:220,num_ctx:lastCtx[model]||ctxFor(model)},
+  const body={model,stream:false,keep_alive:keepAlive(),format:{type:'object',properties:{facts:{type:'array',items:{type:'string'}}},required:['facts']},options:{temperature:0,num_predict:220,num_ctx:pickCtx(model)},
     messages:[{role:'system',content:'You keep a short memory of lasting facts about a user. Read the user messages and list only durable facts or standing preferences about the user that will still matter in future conversations: name, job, projects, tools they use, tastes, how they want answers written. Ignore one-off requests, questions, temporary situations, and anything sensitive (passwords, keys, health, money, addresses). Never repeat a fact already in memory. Write each fact as one short sentence about "the user". Reply as JSON: {"facts": []} with at most 3 new facts, or an empty list if there are none.\n\nAlready in memory:\n'+(S.memory.map(m=>'- '+m.text).join('\n')||'(nothing yet)')},{role:'user',content:'User messages:\n'+text}]};
   if(has(caps[model],'thinking'))body.think=false;
   const j=await api('/api/chat',body);let facts;try{facts=JSON.parse(j.message.content).facts}catch{return}
@@ -1206,7 +1205,7 @@ async function generate(c,depth=0,flags={}){
   if(!flags.noThink){if(has(cp,'thinking'))body.think=!!set.think;else if(cp==null&&set.think)body.think=true}
   if(toolDefs.length)body.tools=toolDefs;
   if(!set.numCtx||set.numCtx==='auto'){const est=body.messages[0].content.length/3.2;while(body.options.num_ctx<65536&&est>body.options.num_ctx*.55)body.options.num_ctx*=2;if(wsRoot(c)&&body.options.num_ctx<16384)body.options.num_ctx=16384}
-  lastCtx[model]=body.options.num_ctx;
+  body.options.num_ctx=pickCtx(model,body.options.num_ctx);lastCtx[model]=body.options.num_ctx;
   if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
   let tFirst=0,lastPaint=0,timer=0,retry=null;const t0=performance.now();
   const paint=()=>{timer=0;lastPaint=performance.now();if(S.currentId===c.id)paintMsg(m)};
@@ -1255,7 +1254,10 @@ async function generate(c,depth=0,flags={}){
 }
 
 /* ================= Ollama status ================= */
-const psLoaded=new Set(),ctxLen={};
+const psLoaded=new Set(),ctxLen={},psCtx={};
+// Changing the context size makes Ollama reload the whole model (10-40 s), so keep using the
+// size that is already loaded whenever it is big enough, including one set by another device.
+function pickCtx(model,need){need=need||ctxFor(model);if(set.numCtx&&set.numCtx!=='auto')return +set.numCtx;const have=Math.max(psCtx[model]||0,lastCtx[model]||0);return have>=need?have:need}
 async function getCaps(name){
   if(!name)return null;if(caps[name]!==undefined)return caps[name];
   try{const j=await api('/api/show',{model:name});caps[name]=Array.isArray(j.capabilities)?j.capabilities:null;const ck=Object.keys(j.model_info||{}).find(x=>x.endsWith('.context_length'));if(ck)ctxLen[name]=j.model_info[ck]}catch{caps[name]=null}
@@ -1282,7 +1284,7 @@ function renderModelSelect(){
 async function preload(name){
   if(!name||!connOk||psLoaded.has(name)&&loadingModel!==name)return;
   loadingModel=name;status(`Loading ${shortName(name)}…`,'busy');
-  try{await api('/api/generate',{model:name,keep_alive:keepAlive(),options:{num_ctx:ctxFor(name)}})}catch{}
+  try{await api('/api/generate',{model:name,keep_alive:keepAlive(),options:{num_ctx:pickCtx(name)}})}catch{}
   if(loadingModel===name)loadingModel='';
   pollPs();
 }
@@ -1291,7 +1293,7 @@ async function pollPs(){
   if(connOk){
     try{
       const j=await (await fetch('/api/ps')).json();const list=j.models||[];
-      psLoaded.clear();list.forEach(x=>psLoaded.add(x.name));
+      psLoaded.clear();for(const k in psCtx)delete psCtx[k];list.forEach(x=>{psLoaded.add(x.name);if(x.context_length)psCtx[x.name]=x.context_length});
       const m=list.find(x=>x.name===set.model)||list[0];
       if(loadingModel)status(`Loading ${shortName(loadingModel)}…`,'busy');
       else if(m){const pct=m.size?Math.round(100*(m.size_vram||0)/m.size):0;status(`${shortName(m.name)} ready · ${pct}% GPU`,pct>=95?'ok':'warn');$('#status').title=pct<95?`Only ${pct}% of this model fits on your GPU, so it runs slower. A smaller model will be much faster.`:'Model fully on GPU'}
