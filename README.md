@@ -25,6 +25,9 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Settings: profile and preferences, dark/light/system theme, context length, keep-alive, Ollama speed settings
 - Speed: models preload on start and stay loaded, auto context length based on VRAM, thinking off unless asked
 
+## Download
+Get the latest `J.AI-Setup.exe` from the [Releases](../../releases/latest) page. Windows may show "Windows protected your PC" because the exe isn't code-signed: click **More info → Run anyway**. `SHA256SUMS.txt` in each release lets you check the download.
+
 ## Install
 Run `J.AI-Setup.exe`. It installs J.AI for your Windows account (no admin needed), adds shortcuts and an uninstaller, and offers to install Ollama (required) plus Node.js and Python (optional, for MCP servers and the Python tool).
 
