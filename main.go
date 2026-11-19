@@ -124,7 +124,7 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 		if remote {
 			var h struct{ Name string }
 			json.Unmarshal(body, &h)
-			if (h.Name == "run_python" || h.Name == "http_request") && !remoteAllowsTools() {
+			if h.Name != "web_search" && h.Name != "fetch_url" && !remoteAllowsTools() {
 				writeJSON(w, map[string]any{"error": "This tool can only run from the PC. Allow it in J.AI Settings → Phone & API on the PC."})
 				return
 			}

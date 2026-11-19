@@ -14,6 +14,12 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Phone access: pair your phone with a 6-digit code and chat from its browser on your home network; chats sync between devices
 - API for other apps: OpenAI-compatible endpoint protected by an API key
 - Web request tool: models can call web APIs (asks before every request)
+- Image generation through Ollama's experimental image models (where Ollama supports it)
+- Projects: group chats with their own instructions, knowledge files and code folder
+- Code workspace: a coding agent that lists, reads, searches and edits files and runs commands in one folder you choose (asks before changes; reads `AGENTS.md`)
+- Artifacts gallery: every page, image and long code block made in your chats
+- Plugins: slash-command skills (built-in and your own) and one-click MCP connectors
+- Scheduled tasks: prompts that run on a schedule, with web search, delivered as new chats
 - Settings: profile and preferences, dark/light/system theme, context length, keep-alive, Ollama speed settings
 - Speed: models preload on start and stay loaded, auto context length based on VRAM, thinking off unless asked
 
@@ -23,6 +29,13 @@ Run `J.AI-Setup.exe`. It installs J.AI for your Windows account (no admin needed
 Or run the portable `J.AI.exe` directly; it needs Ollama installed and running.
 
 Chats, memory, paired devices and MCP config are stored in `%APPDATA%\J.AI`.
+
+## Connect your phone
+1. On the PC: Settings → Phone & API → turn on **Allow phone access**. If Windows Firewall asks, allow J.AI on **Private networks**.
+2. Put the phone on the same Wi-Fi as the PC.
+3. Open the address J.AI shows (like `http://192.168.1.20:47812`) in the phone's browser.
+4. On the PC click **Pair a device** and type the 6-digit code on the phone.
+5. Optional: Add to Home Screen. Away from home, use Tailscale on both devices and the `100.x` address.
 
 ## Security
 - The PC window is served on `127.0.0.1:47811` only, and rejects requests from other websites.

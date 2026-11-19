@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.2.0"
+const appVersion = "1.3.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -425,6 +425,12 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		Method  string            `json:"method"`
 		Headers map[string]string `json:"headers"`
 		Body    any               `json:"body"`
+		Root    string            `json:"root"`
+		Path    string            `json:"path"`
+		Content string            `json:"content"`
+		Old     string            `json:"old_text"`
+		New     string            `json:"new_text"`
+		Command string            `json:"command"`
 	}
 	json.Unmarshal(req.Args, &a)
 	var text string
@@ -438,6 +444,8 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		text, err = runPython(a.Code)
 	case "http_request":
 		text, err = httpRequest(a.Method, a.URL, a.Headers, a.Body)
+	case "list_files", "read_file", "write_file", "edit_file", "search_files", "run_command":
+		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command)
 	default:
 		err = errors.New("unknown tool")
 	}

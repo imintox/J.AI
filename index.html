@@ -41,7 +41,7 @@ svg{display:block}
 .iconbtn{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted);flex:none}
 .iconbtn:hover{background:var(--panel);color:var(--text)}
 .iconbtn svg{width:18px;height:18px}
-.navbtn{margin:1px 8px;display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:14.5px;font-weight:500;width:calc(100% - 16px);text-align:left}
+.navbtn{margin:0 8px;display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;font-size:14.5px;font-weight:500;width:calc(100% - 16px);text-align:left}
 .navbtn:hover{background:var(--panel)}
 .navbtn .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .navbtn .ic svg{width:17px;height:17px}
@@ -306,6 +306,23 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:calc(100vw - 32px)}
 #toast.show{opacity:1;transform:translateX(-50%)}
 
+.projbar{margin:2px 8px 0;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:var(--accentbg);border:1px solid var(--accentbd);font-size:13px;color:var(--accent2)}
+.projbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projbar button{color:inherit;display:grid;place-items:center}
+.projbar svg{width:14px;height:14px;flex:none}
+#hubDlg{width:min(940px,calc(100vw - 24px));height:min(760px,calc(100dvh - 32px))}
+.hubtop{display:flex;align-items:center;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+.hubtop p{flex:1;margin:0;min-width:200px}
+.thumbf{height:150px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:#fff;cursor:pointer}
+.thumbf iframe{width:200%;height:300px;border:0;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+.thumbf pre{margin:0;padding:8px 10px;font:10.5px/1.4 var(--mono);color:var(--codetx);background:var(--code);height:100%;overflow:hidden;white-space:pre}
+.form{display:grid;gap:8px;border:1px solid var(--border);border-radius:13px;padding:14px;background:var(--bg);margin:12px 0}
+.form .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.form .r .sp{flex:1}
+.form .inp,.form select,.form textarea{background:var(--panel);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:14px;padding:7px 10px;outline:none;min-width:0}
+.form textarea{width:100%;min-height:90px;resize:vertical}
+.form label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.form .lab2{font-size:13px;font-weight:600;margin-top:4px}.form .lab2 small{font-weight:400;color:var(--faint);margin-left:6px}
 @media (max-width:1100px){#pane{position:fixed;inset:0;width:auto;z-index:40}}
 @media (max-width:899px){
   #side{position:fixed;inset:0 auto 0 0;z-index:30;margin-left:-273px;box-shadow:12px 0 40px rgba(0,0,0,.4)}
@@ -330,6 +347,8 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
   .srow{flex-wrap:wrap;gap:10px}
   .mbar,.mbody{padding-left:14px;padding-right:14px}
   .hint{display:none}
+  .hubtop p{flex-basis:100%}
+  .irow{flex-wrap:wrap}.irow .sl{flex-basis:100%}
 }
 </style>
 </head>
@@ -343,8 +362,13 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
       <button class="iconbtn" id="sideClose" title="Close sidebar" data-i="panel"></button>
     </div>
     <button class="navbtn new" id="newBtn"><span class="ic" data-i="plus"></span>New chat</button>
+    <button class="navbtn" data-hub="projects"><span class="ic" data-i="folder"></span>Projects</button>
+    <button class="navbtn" data-hub="artifacts"><span class="ic" data-i="layers"></span>Artifacts</button>
+    <button class="navbtn" data-hub="plugins"><span class="ic" data-i="plug"></span>Plugins</button>
+    <button class="navbtn" data-hub="tasks"><span class="ic" data-i="clock"></span>Scheduled</button>
     <button class="navbtn" id="modelsBtn"><span class="ic" data-i="cube"></span>Models</button>
     <div class="search"><span data-i="search"></span><input id="q" placeholder="Search chats  (Ctrl+K)" autocomplete="off"></div>
+    <div id="projbar" class="projbar" hidden></div>
     <div id="list"></div>
     <div class="sidefoot">
       <button id="status" title="Models"><i class="dot"></i><span>Connecting…</span></button>
@@ -387,6 +411,7 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
         </div>
         <div class="pop" id="plusPop" hidden></div>
         <div class="pop" id="stylePop" hidden></div>
+        <div class="pop" id="slashPop" hidden></div>
       </div>
       <input type="file" id="file" multiple hidden>
       <div class="hint">Runs on your PC through Ollama. AI can make mistakes, so check important info.</div>
@@ -412,6 +437,7 @@ kbd{font:12px var(--mono);background:var(--bg);border:1px solid var(--border);bo
   <div class="mbar"><div class="gpu" id="gpuLine"></div><span class="sp"></span><div class="seg" id="mtabs"><button data-tab="discover" class="on">Discover</button><button data-tab="installed">Installed</button></div></div>
   <div class="mbody" id="mbody"></div>
 </dialog>
+<dialog id="hubDlg"><div class="dlg-h"><span id="hubTitle"></span><span class="sp"></span><button class="iconbtn" data-close data-i="x"></button></div><div class="mbody" id="hubBody"></div></dialog>
 <div id="toast"></div>
 
 <script>
@@ -459,6 +485,9 @@ const I={
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M19 19v2H6"/></svg>',
   feather:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-12 4-13 13l-2 3M20 4c0 7-5 12-11 12M14 10l-7 7"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>'
 };
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('beforeend',I[e.dataset.i]));
@@ -512,6 +541,59 @@ const CATALOG=[
   ['Translation','',[
     ['translategemma:12b','TranslateGemma 12B','Translation across many languages, including text in images.',['vision']],
   ]],
+  ['Image generation','Experimental in Ollama. May not work on Windows yet.',[
+    ['x/z-image-turbo','Z-Image Turbo','Photorealistic images from a prompt. Pick it as the model, then describe the image.',['image']],
+    ['x/flux2-klein:4b','FLUX.2 Klein 4B','Fast images, good at text in images.',['image']],
+  ]],
+  ['More uncensored (abliterated)','From the huihui_ai publisher on the Ollama registry.',[
+    ['huihui_ai/qwen3.8-abliterated:27b','Qwen 3.8 27B','Strongest uncensored pick. Tight on 16 GB.',['vision', 'think', 'tools']],
+    ['huihui_ai/qwen3.6-abliterated:27b','Qwen 3.6 27B','Strong all-rounder, reads images.',['vision', 'think', 'tools']],
+    ['huihui_ai/qwen3.5-abliterated:9b','Qwen 3.5 9B','Fast, fits easily, reads images and uses tools.',['vision', 'think', 'tools']],
+    ['huihui_ai/qwen3.5-abliterated:4b','Qwen 3.5 4B','Tiny and quick.',['vision', 'think', 'tools']],
+    ['huihui_ai/qwen3-abliterated:14b','Qwen 3 14B','Solid general model with tools.',['think', 'tools']],
+    ['huihui_ai/qwen3-abliterated:8b','Qwen 3 8B','Light general model with tools.',['think', 'tools']],
+    ['huihui_ai/gpt-oss-abliterated:20b','gpt-oss 20B','Reasoning and tools, fits 16 GB.',['think', 'tools']],
+    ['huihui_ai/deepseek-r1-abliterated:14b','DeepSeek R1 14B','Shows its reasoning. Math and logic.',['think']],
+    ['huihui_ai/deepseek-r1-abliterated:8b','DeepSeek R1 8B','Smaller reasoning model.',['think']],
+    ['huihui_ai/qwen3-vl-abliterated:8b','Qwen3 VL 8B','Reads photos, screenshots and documents.',['vision', 'think', 'tools']],
+    ['huihui_ai/qwen3-coder-abliterated:30b','Qwen3 Coder 30B','Coding model.',[]],
+    ['huihui_ai/qwen2.5-coder-abliterate:14b','Qwen 2.5 Coder 14B','Coding model that fits 16 GB.',['tools']],
+    ['huihui_ai/devstral-abliterated:24b','Devstral 24B','Agentic coding.',['tools']],
+    ['huihui_ai/gemma-4-abliterated:e4b','Gemma 4 E4B','Small Gemma, quick replies.',['vision']],
+    ['huihui_ai/gemma-4-abliterated:31b','Gemma 4 31B','Largest Gemma 4. Slow on 16 GB.',['vision']],
+    ['huihui_ai/gemma3-abliterated:12b','Gemma 3 12B','Older Gemma, reads images.',['vision']],
+    ['huihui_ai/magistral-abliterated:24b','Magistral 24B','Mistral reasoning model.',['think']],
+    ['huihui_ai/phi4-abliterated:14b','Phi-4 14B','Compact Microsoft model.',[]],
+    ['huihui_ai/phi4-mini-abliterated:3.8b','Phi-4 Mini','Very small, uses tools.',['tools']],
+    ['huihui_ai/dolphin3-abliterated:8b','Dolphin 3 8B','Light and compliant.',['tools']],
+    ['huihui_ai/granite4.1-abliterated:8b','Granite 4.1 8B','IBM model with tools.',['tools']],
+    ['huihui_ai/huihui-moe-abliterated:12b','Huihui MoE 12B','Mixture-of-experts, fast.',['think', 'tools']],
+    ['huihui_ai/tongyi-deepresearch-abliterated:30b','Tongyi DeepResearch 30B','Built for long research tasks.',['think', 'tools']],
+    ['huihui_ai/jan-nano-abliterated:4b','Jan Nano 4B','Tiny tool-using model.',['think', 'tools']],
+    ['huihui_ai/llama3.2-abliterate:3b','Llama 3.2 3B','Very light.',['tools']]
+  ]],
+  ['More official models','From the official Ollama library.',[
+    ['gemma4:26b','Gemma 4 26B','Bigger Gemma. Fast for its size (MoE).',['vision', 'think', 'tools']],
+    ['gemma4:31b','Gemma 4 31B','Largest Gemma 4.',['vision', 'think', 'tools']],
+    ['qwen3.6:27b','Qwen 3.6 27B','Strong coding and general model.',['vision', 'think', 'tools']],
+    ['qwen3.5:27b','Qwen 3.5 27B','Larger Qwen 3.5.',['vision', 'think', 'tools']],
+    ['qwen3:14b','Qwen 3 14B','Reliable general model.',['think', 'tools']],
+    ['magistral:24b','Magistral 24B','Mistral reasoning model.',['think', 'tools']],
+    ['deepseek-r1:8b','DeepSeek R1 8B','Small reasoning model.',['think', 'tools']],
+    ['phi4:14b','Phi-4 14B','Compact Microsoft model.',[]],
+    ['phi4-mini:3.8b','Phi-4 Mini','Very small, uses tools.',['tools']],
+    ['llama3.1:8b','Llama 3.1 8B','Classic light model with tools.',['tools']],
+    ['hermes3:8b','Hermes 3 8B','Good at following instructions and tools.',['tools']],
+    ['cogito:14b','Cogito 14B','Hybrid reasoning model.',['tools']],
+    ['granite4.1:8b','Granite 4.1 8B','IBM business model.',['tools']],
+    ['ministral-3:8b','Ministral 3 8B','Small Mistral, reads images.',['vision', 'tools']],
+    ['lfm2.5:8b','LFM 2.5 8B','Efficient small model.',['think', 'tools']],
+    ['codestral:22b','Codestral 22B','Mistral code model.',[]],
+    ['gemma3:12b','Gemma 3 12B','Older Gemma, reads images.',['vision']],
+    ['mistral:7b','Mistral 7B','Small classic.',['tools']],
+    ['medgemma:4b','MedGemma 4B','Medical text and images. Not medical advice.',['vision']],
+    ['deepseek-ocr:3b','DeepSeek OCR','Pulls text out of images and scans.',['vision']]
+  ]],
 ];
 const TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|js|mjs|ts|tsx|jsx|py|java|c|h|cpp|hpp|cs|go|rs|rb|php|sh|ps1|bat|cmd|sql|yaml|yml|toml|ini|cfg|conf|log|lua|swift|kt|dart|r|tex|srt|vtt|env|gitignore)$/i;
 
@@ -519,13 +601,14 @@ const TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|js|mjs|ts|ts
 const $=s=>document.querySelector(s);
 const KEY='jai.v1';
 const DEF={name:'',work:'',prefs:'',theme:'dark',font:'sans',size:'m',model:'',think:false,style:'normal',numCtx:'auto',keepAlive:'30m',temperature:'',system:'',sendEnter:true,
-  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true},askAll:false};
+  tools:{web:true,code:true,memory:true,http:true,python:false,mcp:true},askAll:false,workspace:'',projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}})()||{};
 S.convos=Array.isArray(S.convos)?S.convos:[];
 S.memory=Array.isArray(S.memory)?S.memory:[];
 S.allow=S.allow||{};
 S.settings={...DEF,...(S.settings||{})};S.settings.tools={...DEF.tools,...(S.settings.tools||{})};
 const set=S.settings;
+set.projects=Array.isArray(set.projects)?set.projects:[];set.skills={installed:[...(set.skills?.installed||[])],custom:[...(set.skills?.custom||[])]};
 S.convos.forEach(c=>c.messages.forEach(m=>{delete m.streaming;(m.calls||[]).forEach(k=>{if(k.status==='ask'||k.status==='running'||k.status==='pending')k.status='denied'})}));
 let models=[],modelInfo={},connOk=false,pending=[],editingId=null,query='',stick=true,psT=0,loadingModel='',info={gpu:{},python:false,remote:false,allowTools:true},mcp={servers:[],tools:[],config:'',path:''},mcpLoading=false,setTab='profile',mTab='discover';
 const caps={},sizes={},pulls=new Map(),running=new Map(),openThink=new Set(),approvals=new Map();
@@ -630,7 +713,9 @@ const plain=s=>String(s||'').replace(/```[\s\S]*?```/g,' (code block) ').replace
 /* ================= sidebar ================= */
 function renderList(){
   const q=query.toLowerCase();
-  const cs=[...S.convos].sort((a,b)=>b.updated-a.updated).filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
+  if(S.projectId&&!set.projects.some(p=>p.id===S.projectId))S.projectId=null;
+  const pb=$('#projbar'),pr=set.projects.find(p=>p.id===S.projectId);pb.hidden=!pr;if(pr)pb.innerHTML=`${I.folder}<span>${esc(pr.name)}</span><button title="Leave project">${I.x}</button>`;
+  const cs=[...S.convos].sort((a,b)=>b.updated-a.updated).filter(c=>!S.projectId||c.projectId===S.projectId).filter(c=>!q||c.title.toLowerCase().includes(q)||c.messages.some(m=>(m.content||'').toLowerCase().includes(q)));
   const now=new Date(),sod=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
   const groups=[['Pinned',c=>c.pinned],['Today',c=>c.updated>=sod],['Previous 7 days',c=>c.updated>=sod-6*864e5],['Previous 30 days',c=>c.updated>=sod-29*864e5],['Older',()=>true]];
   const used=new Set();let h='';
@@ -670,22 +755,23 @@ function renderThread(){
   $('#greet').textContent=greeting();
   $('#heroModels').hidden=!(connOk&&!models.length);
   $('#sub').textContent=!connOk?'Waiting for Ollama…':!models.length?'No models installed yet. Get one to start chatting.':`Chatting with ${shortName(set.model)}, privately on your PC`;
+  {const pr=set.projects.find(p=>p.id===S.projectId);if(pr&&connOk&&models.length)$('#sub').textContent=`Project: ${pr.name} · ${shortName(set.model)}`}
   $('#thread').innerHTML=c?c.messages.map((m,i)=>msgHtml(m,i===c.messages.length-1)).join(''):'';
   stick=true;scrollBottom();
 }
 function msgHtml(m,last){
   if(m.role==='user'){
     const files=(m.files||[]).map(f=>`<div class="fchip">${I.file}<span>${esc(f.name)}</span></div>`).join('');
-    return `<div class="msg user" data-mid="${m.id}">${m.imgs&&m.imgs.length?`<div class="uimgs">${m.imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}${files?`<div class="fchips">${files}</div>`:''}${m.content?`<div class="bubble">${esc(m.content)}</div>`:''}<div class="uacts"><button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="edit" title="Edit and resend">${I.pen}</button></div></div>`;
+    return `<div class="msg user" data-mid="${m.id}">${m.imgs&&m.imgs.length?`<div class="uimgs">${m.imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}${files?`<div class="fchips">${files}</div>`:''}${m.content||m.skill?`<div class="bubble">${m.skill?`<span class="tag u">/${esc(m.skill.cmd)}</span> `:''}${esc(m.content)}</div>`:''}<div class="uacts"><button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="edit" title="Edit and resend">${I.pen}</button></div></div>`;
   }
   return `<div class="msg ai" data-mid="${m.id}">${aiInner(m,last)}</div>`;
 }
-const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
+const TOOL_LABEL={web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
 const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined'};
 function toolHtml(k){
   const lab=k.server?`${k.status==='ask'?'Wants to use':'Used'} <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`);
   const ic=k.server?I.plug:k.tool==='web_search'||k.tool==='fetch_url'||k.tool==='http_request'?I.globe:k.tool==='calculator'?I.calc:k.tool==='remember'?I.brain:k.tool==='run_python'?I.py:I.code;
-  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div><pre>${esc(String(k.result).slice(0,6000))}</pre>`:''}</div></details>${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button><button class="btn sm" data-always="${k.id}">Always allow</button><button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
+  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div><pre>${esc(String(k.result).slice(0,6000))}</pre>`:''}</div></details>${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button><button class="btn sm" data-always="${k.id}">Always allow</button><button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
 }
 function aiInner(m,last){
   let h='';
@@ -695,8 +781,9 @@ function aiInner(m,last){
     h+=`<details class="think" data-tid="${m.id}"${live||openThink.has(m.id)?' open':''}><summary>${live?'<span class="pulse"></span>Thinking…':'Thought'+secs}</summary><div class="md">${md(m.thinking)}</div></details>`;
   }
   if(m.content)h+=`<div class="md body">${md(m.content)}</div>`;
+  if(m.gen)h+=`<div class="uimgs" style="justify-content:flex-start;max-width:100%">${m.gen.map(u=>`<a href="${u}" download="jai-image.png" title="Download"><img src="${u}" style="height:auto;max-height:420px" alt="Generated image"></a>`).join('')}</div>`;
   (m.calls||[]).forEach(k=>h+=toolHtml(k));
-  if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:''}</div>`;
+  if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.progress!=null?`<em>Generating image… ${m.progress}%</em>`:m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:''}</div>`;
   if(m.stopped)h+='<div class="stopped">Stopped</div>';
   if(m.error)h+=`<div class="err">${esc(m.error)}</div>`;
   const busyCalls=(m.calls||[]).some(k=>['ask','running','pending'].includes(k.status));
@@ -785,7 +872,7 @@ $('#model').addEventListener('change',e=>{
   set.model=e.target.value;save();renderThread();updateComposer();preload(set.model);
 });
 // popovers
-function closePops(){$('#plusPop').hidden=true;$('#stylePop').hidden=true}
+function closePops(){$('#plusPop').hidden=true;$('#stylePop').hidden=true;$('#slashPop').hidden=true}
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.pop,#plusBtn,#styleBtn'))closePops()});
 $('#styleBtn').addEventListener('click',()=>{const p=$('#stylePop');const o=p.hidden;closePops();if(!o)return;
   p.innerHTML='<div class="ph">Response style</div>'+Object.entries(STYLES).map(([k,v])=>`<button class="mi" data-style="${k}"><span class="mic">${I[v.icon]}</span><span class="mt">${v.label}<small>${v.desc}</small></span>${k===set.style?I.check:''}</button>`).join('');
@@ -845,8 +932,11 @@ if(SR&&isSecureContext){$('#micBtn').hidden=false;$('#micBtn').addEventListener(
 })}
 
 /* ================= tools ================= */
-const pcTools=()=>info.allowTools!==false;
-function activeToolDefs(cp){
+const pcTools=()=>info.allowTools!==false;const wsNotes={};
+const projectOf=c=>c&&c.projectId?set.projects.find(p=>p.id===c.projectId):null;
+const wsRoot=c=>{const pr=projectOf(c)||(!c&&set.projects.find(p=>p.id===S.projectId));return ((pr&&pr.workspace)||set.workspace||'').trim()};
+const WS_TOOLS=['list_files','read_file','search_files','write_file','edit_file','run_command'];
+function activeToolDefs(cp,c){
   if(cp&&!has(cp,'tools'))return [];
   const t=set.tools,d=[];
   const fn=(name,description,props,req)=>({type:'function',function:{name,description,parameters:{type:'object',properties:props,required:req}}});
@@ -861,6 +951,14 @@ function activeToolDefs(cp){
   if(t.memory)d.push(fn('remember','Save a lasting fact or preference about the user to memory so you know it in future chats. Only for things the user would want remembered.',{fact:{type:'string',description:'Short fact, e.g. "Prefers metric units"'}},['fact']));
   if(t.http&&pcTools())d.push(fn('http_request','Make an HTTP request to a web API or URL and get the status and response body. Use for REST APIs and webhooks (GET, POST, PUT, PATCH, DELETE). The user approves each request.',{method:{type:'string',description:'GET, POST, PUT, PATCH or DELETE'},url:{type:'string',description:'Full http(s) URL'},headers:{type:'object',description:'Optional request headers'},body:{type:'string',description:'Optional request body, e.g. a JSON string'}},['url']));
   if(t.python&&info.python&&pcTools())d.push(fn('run_python','Run a Python 3 script on the user\'s PC and get stdout/stderr. Use for heavier computation, data analysis or file conversion. The user approves each run. Print results.',{code:{type:'string'}},['code']));
+  if(wsRoot(c||current())&&pcTools()){
+    d.push(fn('list_files','List files and folders in the code workspace (up to 3 levels deep).',{path:{type:'string',description:'Folder, relative to the workspace. Use "." for the root.'}},[]));
+    d.push(fn('read_file','Read a text file from the code workspace.',{path:{type:'string'}},['path']));
+    d.push(fn('search_files','Search all text files in the workspace for a piece of text. Returns file:line matches.',{query:{type:'string'},path:{type:'string',description:'Optional subfolder'}},['query']));
+    d.push(fn('write_file','Create or overwrite a file in the workspace with the full content. The user approves it.',{path:{type:'string'},content:{type:'string'}},['path','content']));
+    d.push(fn('edit_file','Replace one exact piece of text in a file. old_text must match the file exactly and appear once. The user approves it.',{path:{type:'string'},old_text:{type:'string'},new_text:{type:'string'}},['path','old_text','new_text']));
+    d.push(fn('run_command','Run a shell command in the workspace folder (tests, builds, git). The user approves each command. 120 second limit.',{command:{type:'string'}},['command']));
+  }
   if(t.mcp&&pcTools())for(const x of mcp.tools)d.push({type:'function',function:{name:x.fname,description:(x.description||x.name).slice(0,1024),parameters:x.inputSchema&&typeof x.inputSchema==='object'?x.inputSchema:{type:'object',properties:{}}}});
   return d;
 }
@@ -876,7 +974,7 @@ async function execTool(k,signal){
   const a=k.args||{};
   if(k.server){const j=await api('/jai/mcp/call',{server:k.server,tool:k.tool,arguments:a},{signal});return j.error?{error:j.error}:{text:j.text||'(empty result)',error:j.isError?j.text:undefined}}
   switch(k.tool){
-    case 'web_search':case 'fetch_url':case 'run_python':case 'http_request':{const j=await api('/jai/tool',{name:k.tool,args:a},{signal});return j.error?{error:j.error}:{text:j.text}}
+    case 'web_search':case 'fetch_url':case 'run_python':case 'http_request':case 'list_files':case 'read_file':case 'search_files':case 'write_file':case 'edit_file':case 'run_command':{const j=await api('/jai/tool',{name:k.tool,args:{...a,root:k.root}},{signal});return j.error?{error:j.error}:{text:j.text}}
     case 'calculator':{
       let ex=String(a.expression||'').replace(/\^/g,'**').replace(/×/g,'*').replace(/÷/g,'/');
       if(!/^[\d\s+\-*/%().,a-zA-Z_]*$/.test(ex)||/[a-zA-Z_]{2,}/.test(ex.replace(/\b(sqrt|cbrt|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|log|log2|log10|log1p|exp|abs|round|floor|ceil|trunc|sign|min|max|pow|hypot|PI|E|LN2|LN10)\b/g,'')))return {error:'Unsupported characters in expression'};
@@ -887,7 +985,7 @@ async function execTool(k,signal){
   }
   return {error:'Unknown tool '+k.tool};
 }
-function needsApproval(k){if(S.allow[k.fname])return false;return !!k.server||k.tool==='run_python'||k.tool==='http_request'||set.askAll}
+function needsApproval(k){if(S.allow[k.fname])return false;return !!k.server||['run_python','http_request','write_file','edit_file','run_command'].includes(k.tool)||set.askAll}
 async function runCalls(c,m){
   const ctrl=new AbortController();running.set(c.id,ctrl);updateComposer();renderList();
   for(const k of m.calls){
@@ -899,6 +997,7 @@ async function runCalls(c,m){
       if(ans==='deny'){k.status='denied';k.result='The user declined this tool call.';paintMsg(m);continue}
       if(ans==='always'){S.allow[k.fname]=true;save()}
     }
+    if(WS_TOOLS.includes(k.tool))k.root=wsRoot(c);
     k.status='running';paintMsg(m);
     let r;try{r=await execTool(k,ctrl.signal)}catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
     k.status=r.error?'error':'done';k.result=r.error&&!r.text?'Error: '+r.error:r.text;paintMsg(m);save();
@@ -910,14 +1009,17 @@ async function runCalls(c,m){
 
 /* ================= chat ================= */
 function send(){
-  const text=input.value.trim();if(!text&&!pending.length)return;
+  let text=input.value.trim();if(!text&&!pending.length)return;
+  let skill;const sm=text.match(/^\/([\w-]+)(?:\s+([\s\S]*))?$/);
+  if(sm){const sk=mySkills().find(x=>x.cmd===sm[1].toLowerCase());if(sk){if(!(sm[2]||'').trim()&&!pending.length){toast(`Type your text after /${sk.cmd}`);return}skill={name:sk.name,cmd:sk.cmd,prompt:sk.prompt};text=(sm[2]||'').trim()}}
   if(!set.model){toast('No model selected');return}
   const cp=caps[set.model];
+  if(isImg(set.model,cp)&&!text){toast('Describe the image you want');return}
   if(pending.some(p=>p.kind==='img')&&cp&&!has(cp,'vision')){toast(`${shortName(set.model)} can't see images. Pick a model that reads images (e.g. Gemma 4 or Qwen3 VL).`);return}
   let c=current();
-  if(!c){c={id:uid(),title:(text||pending[0]?.name||'Image').replace(/\s+/g,' ').slice(0,60),messages:[],updated:Date.now()};S.convos.push(c);S.currentId=c.id}
+  if(!c){c={id:uid(),title:(text||skill?.name||pending[0]?.name||'Image').replace(/\s+/g,' ').slice(0,60),messages:[],updated:Date.now(),projectId:S.projectId||undefined};S.convos.push(c);S.currentId=c.id}
   const imgs=pending.filter(p=>p.kind==='img').map(p=>p.url),files=pending.filter(p=>p.kind==='file').map(p=>({name:p.name,text:p.text}));
-  c.messages.push({id:uid(),role:'user',content:text,imgs:imgs.length?imgs:undefined,files:files.length?files:undefined});
+  c.messages.push({id:uid(),role:'user',content:text,skill,imgs:imgs.length?imgs:undefined,files:files.length?files:undefined});
   input.value='';pending=[];renderAttach();autosize();if(rec)rec.stop();
   generate(c);
 }
@@ -928,7 +1030,7 @@ function ctxFor(name){
   return sz<v*.35?32768:sz<v*.6?16384:8192;
 }
 const keepAlive=()=>set.keepAlive==='-1'?-1:set.keepAlive;
-function systemPrompt(toolDefs){
+function systemPrompt(toolDefs,c){
   const p=[],now=new Date();
   p.push(`You are J.AI, a capable, honest AI assistant running locally and privately on the user's own computer. Today is ${now.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}, ${now.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}.`);
   p.push('Use Markdown when it helps: headings for long answers, lists, tables, and fenced code blocks with a language. Keep replies to greetings and simple questions short and natural.');
@@ -945,15 +1047,21 @@ function systemPrompt(toolDefs){
     if(n.includes('remember'))g+=' When the user tells you a lasting fact or preference about themselves, save it with remember.';
     p.push(g);
   }
+  p.push('When asked to make a web page, app, game, chart or other visual, reply with one complete self-contained HTML file in a single ```html code block (inline CSS and JavaScript, no external files) so it can be previewed.');
+  const pr=projectOf(c);
+  if(pr){let t=`You are working inside the user's project "${pr.name}".`;if(pr.desc)t+=' '+pr.desc;if((pr.instructions||'').trim())t+='\n\nProject instructions:\n'+pr.instructions.trim();
+    if(pr.files&&pr.files.length){let room=120000;t+='\n\nProject knowledge files:';for(const f of pr.files){const x=f.text.slice(0,room);room-=x.length;t+=`\n<file name="${f.name}">\n${x}\n</file>`;if(room<=0)break}}p.push(t)}
+  const root=wsRoot(c);
+  if(root&&toolDefs.some(t=>t.function.name==='read_file')){p.push(`You are also a coding agent with a code workspace at ${root}. Explore with list_files, search_files and read_file before changing anything. Make small changes with edit_file (exact text replacement) and new files with write_file. Use run_command for tests, builds and git (${info.os==='windows'?'PowerShell':'sh'}). Paths are relative to the workspace. After changes, verify them and summarise what you did.`+(wsNotes[root]?`\n\nProject instructions file (AGENTS.md):\n${wsNotes[root]}`:''))}
   if(set.system.trim())p.push(set.system.trim());
   return p.join('\n\n');
 }
 function buildMsgs(c,upto,toolDefs){
-  const msgs=[{role:'system',content:systemPrompt(toolDefs)}];
+  const msgs=[{role:'system',content:systemPrompt(toolDefs,c)}];
   for(const x of c.messages){
     if(x===upto)break;
     if(x.role==='user'){
-      let content=x.content||'';
+      let content=x.content||'';if(x.skill)content=`[Skill: ${x.skill.name}]\n${x.skill.prompt}\n\n---\n${content}`;
       if(x.files&&x.files.length)content+=(content?'\n\n':'')+x.files.map(f=>`<file name="${f.name}">\n${f.text}\n</file>`).join('\n\n');
       const o={role:'user',content};if(x.imgs&&x.imgs.length)o.images=x.imgs.map(u=>u.split(',')[1]);msgs.push(o);continue;
     }
@@ -966,6 +1074,20 @@ function buildMsgs(c,upto,toolDefs){
   return msgs;
 }
 function looping(t){const tail=t.slice(-600);return /(\S+?)(?:[\s,.]+\1){24,}[\s,.]*$/.test(tail)||/([\s\S]{8,60}?)\1{10,}$/.test(tail)}
+const isImg=(n,cp)=>has(cp,'image')||/z-image|flux/i.test(n||'');
+async function genImage(c,m,ctrl){
+  const last=[...c.messages].reverse().find(x=>x.role==='user');m.loading=false;m.progress=0;if(S.currentId===c.id)paintMsg(m);
+  try{
+    const r=await fetch('/api/generate',{method:'POST',body:JSON.stringify({model:m.model,prompt:last?.content||'',stream:true,keep_alive:keepAlive()}),signal:ctrl.signal});
+    if(!r.ok){let t=await r.text();try{t=JSON.parse(t).error||t}catch{}throw new Error(t||('HTTP '+r.status))}
+    let img='';
+    await readNDJSON(r,j=>{if(j.error)throw new Error(j.error);if(j.total){m.progress=Math.round(100*(j.completed||0)/j.total);if(S.currentId===c.id)paintMsg(m)}const g=j.image||(j.images&&j.images[0]);if(g)img=g});
+    if(!img)throw new Error('no image returned');
+    m.gen=[await shrink('data:image/png;base64,'+img)];
+  }catch(e){if(e.name==='AbortError')m.stopped=true;else m.error=`Image generation didn't work with ${shortName(m.model)}: ${String(e.message||e).slice(0,160)}. Ollama's image generation is experimental and may not support Windows yet. Update Ollama and try again.`}
+  delete m.streaming;delete m.progress;if(running.get(c.id)===ctrl)running.delete(c.id);
+  c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);updateComposer();renderList();
+}
 function parseArgs(a){if(a&&typeof a==='object')return a;try{return JSON.parse(a||'{}')}catch{return {}}}
 async function generate(c,depth=0,flags={}){
   const model=set.model;
@@ -977,11 +1099,14 @@ async function generate(c,depth=0,flags={}){
   if(S.currentId===c.id)renderThread();
   renderList();updateComposer();
   const cp=await getCaps(model);
-  const toolDefs=flags.noTools?[]:activeToolDefs(cp);
+  if(isImg(model,cp))return genImage(c,m,ctrl);
+  const toolDefs=flags.noTools?[]:activeToolDefs(cp,c);
+  {const root=wsRoot(c);if(root&&wsNotes[root]===undefined&&toolDefs.length){wsNotes[root]='';try{const j=await api('/jai/tool',{name:'read_file',args:{root,path:'AGENTS.md'}});if(j.text)wsNotes[root]=j.text.slice(0,8000)}catch{}}}
   const body={model,messages:buildMsgs(c,m,toolDefs),stream:true,keep_alive:keepAlive(),options:{num_ctx:ctxFor(model)}};
   const st=STYLES[set.style];const temp=set.temperature!==''?+set.temperature:st?.temperature;if(temp!==undefined)body.options.temperature=temp;
   if(!flags.noThink){if(has(cp,'thinking'))body.think=!!set.think;else if(cp==null&&set.think)body.think=true}
   if(toolDefs.length)body.tools=toolDefs;
+  if(!set.numCtx||set.numCtx==='auto'){const est=body.messages[0].content.length/3.2;while(body.options.num_ctx<65536&&est>body.options.num_ctx*.55)body.options.num_ctx*=2;if(wsRoot(c)&&body.options.num_ctx<16384)body.options.num_ctx=16384}
   if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
   let tFirst=0,lastPaint=0,timer=0,retry=null;const t0=performance.now();
   const paint=()=>{timer=0;lastPaint=performance.now();if(S.currentId===c.id)paintMsg(m)};
@@ -1021,7 +1146,7 @@ async function generate(c,depth=0,flags={}){
   if(m.calls&&m.calls.length&&!m.stopped&&!m.error&&S.convos.includes(c)){
     c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);
     const ok=await runCalls(c,m);
-    if(ok&&depth<10&&S.convos.includes(c))return generate(c,depth+1,flags);
+    if(ok&&depth<(wsRoot(c)?30:10)&&S.convos.includes(c))return generate(c,depth+1,flags);
   }
   if(!m.content&&!m.thinking&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length))m.error='The model returned an empty reply. Try again, or switch models.';
   c.updated=Date.now();save();
@@ -1110,7 +1235,7 @@ function renderModels(){
   const g=info.gpu||{};$('#gpuLine').innerHTML=g.name?`${I.chip}${esc(g.name)} · ${Math.round(g.vramMB/1024)} GB VRAM`:`${I.chip}GPU not detected`;
   let h='';
   if(mTab==='discover'){
-    h+=`<div class="custom"><input class="inp" id="customName" placeholder="Any Ollama model, e.g. llama3.1:8b or huihui_ai/qwen3.8-abliterated:27b"><button class="btn primary" id="customPull">Install</button></div>`;
+    h+=`<div class="custom"><input class="inp" id="customName" placeholder="Any Ollama model, e.g. llama3.1:8b or huihui_ai/qwen3.8-abliterated:27b"><button class="btn primary" id="customPull">Install</button></div><p class="desc">Every model here downloads through Ollama's own registry and is checked against its SHA-256 hash. Listed models come from the official library or the huihui_ai publisher.</p>`;
     for(const [cat,sub,items] of CATALOG){
       h+=`<div class="cat">${esc(cat)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="cards">`;
       for(const [n,title,desc,tags] of items){
@@ -1139,7 +1264,7 @@ async function fetchSizes(){
 }
 $('#mbody').addEventListener('click',e=>{
   const b=e.target.closest('[data-pull],[data-use],[data-cancel],[data-del],#customPull');if(!b)return;
-  if(b.id==='customPull'){const n=$('#customName').value.trim().replace(/^ollama (run|pull)\s+/,'');if(n)pull(n);return}
+  if(b.id==='customPull'){const n=$('#customName').value.trim().replace(/^ollama (run|pull)\s+/,'');if(!n)return;const pub=n.includes('/')?n.split('/')[0].toLowerCase():'';if(pub&&!['huihui_ai','x','library'].includes(pub)&&!confirm(`"${n}" is not from the official Ollama library or a publisher J.AI lists. Models are data files, not programs, but only install ones from publishers you trust. Install it?`))return;pull(n);return}
   if(b.dataset.pull)pull(b.dataset.pull);
   if(b.dataset.cancel)pulls.get(b.dataset.cancel)?.ctrl.abort();
   if(b.dataset.use){set.model=b.dataset.use;save();renderModelSelect();renderModels();renderThread();updateComposer();getCaps(set.model);preload(set.model);toast(`Now using ${shortName(set.model)}`)}
@@ -1167,10 +1292,119 @@ async function delModel(name){
   delete caps[name];await checkConn();renderModels();
 }
 
+/* ================= hub: projects, artifacts, plugins, scheduled tasks ================= */
+const SKILLS=[
+['summarize','summarize','Summarize','Key points of any text or file','Summarize the content below. Start with a one-sentence takeaway, then 3-7 bullet points with the key facts, numbers and decisions. End with any open questions. Do not add information that is not in the content.'],
+['review','review','Code review','Finds bugs and risky code','Act as a senior code reviewer. Review the code below. List problems in order of severity (bugs, security, edge cases, performance, readability). For each: quote the line, explain why it is a problem, and show the fix.'],
+['explain','explain','Explain code','Walks through code step by step','Explain the code below to a junior developer. Say what it does overall in two sentences, then walk through it section by section. Point out anything surprising.'],
+['debug','debug','Debug','Finds the cause of an error','Help debug the problem below. State the most likely cause first, the evidence for it, and the exact fix. Then list up to two other possible causes and how to check each.'],
+['rewrite','rewrite','Polish writing','Clearer, tighter text, same meaning','Rewrite the text below so it is clear, concise and natural. Keep the meaning, facts and the voice. Return the rewritten text first, then a short list of what you changed.'],
+['email','email','Write email','Drafts an email from notes','Write an email from the notes below. Give a subject line, then the email. Be polite, direct and brief. Put the main request or news in the first two sentences.'],
+['translate','translate','Translate','Natural translation with notes','Translate the text below. If no target language is named, translate to English. Keep tone and formatting. After the translation, note any phrases with no direct equivalent.'],
+['study','study','Study helper','Flashcards and a quiz','Turn the material below into study aids: a 5-line summary, 8 flashcards (Q/A), and a 5-question multiple-choice quiz with the answer key at the very end.'],
+['brainstorm','brainstorm','Brainstorm','Many varied ideas, then the best','Brainstorm on the topic below. Give 12 varied ideas in one line each, including a few unusual ones. Then pick the 3 strongest and say why, with a first step for each.'],
+['research','research','Research','Searches the web and cites sources','Research the question below. Use web_search and fetch_url if available to read several reliable sources. Give a direct answer first, then the supporting details, noting where sources disagree. List the source links at the end. Say clearly if you could not verify something.'],
+['page','page','Build a web page','Makes a page or mini app you can preview','Build what is described below as one complete, self-contained HTML file in a single html code block, with inline CSS and JavaScript and no external files. Make it clean, modern and responsive (works at 390px wide). After the code, list in 2-3 lines what it does.'],
+['eli5','eli5','Explain simply','Plain-language explanation','Explain the topic below in plain language for someone with no background. Use one everyday analogy and a concrete example. Under 200 words unless asked for more.'],
+['prompt','prompt','Improve a prompt','Rewrites a prompt to work better','Improve the prompt below for use with an AI model. Return the improved prompt in a code block, then briefly explain what you changed and why.'],
+['data','data','Analyze data','Insights from pasted data or CSV','Analyze the data below. Describe what it contains, give the key numbers (totals, averages, ranges, outliers), the 3-5 most important insights, and anything that looks wrong. Use the calculator or code tools for exact math if available. Show a small summary table.'],
+['commit','commit','Commit message','Writes a git commit message','Write a git commit message for the changes below: a summary line under 70 characters in the imperative mood, a blank line, then short bullet points on what changed and why.'],
+['tests','tests','Write tests','Unit tests for your code','Write thorough unit tests for the code below using the most common test framework for its language. Cover normal cases, edge cases and error cases. Return runnable test code.']];
+const CONNECTORS=[
+{id:'filesystem',name:'Files',desc:'Read, search and edit files in one folder you choose.',needs:'Node.js',command:'npx',args:['-y','@modelcontextprotocol/server-filesystem'],param:{label:'Folder path, e.g. C:\\Users\\you\\Documents',kind:'arg'}},
+{id:'memory-graph',name:'Knowledge graph',desc:'Long-term memory stored as linked notes.',needs:'Node.js',command:'npx',args:['-y','@modelcontextprotocol/server-memory']},
+{id:'thinking',name:'Step-by-step thinking',desc:'Helps models plan through hard problems in steps.',needs:'Node.js',command:'npx',args:['-y','@modelcontextprotocol/server-sequential-thinking']},
+{id:'browser',name:'Browser control',desc:'Opens and controls a browser with Playwright.',needs:'Node.js',command:'npx',args:['-y','@playwright/mcp@latest']},
+{id:'github',name:'GitHub',desc:'Repos, issues and pull requests. Your token is saved in mcp.json on this PC only.',needs:'Node.js',command:'npx',args:['-y','@modelcontextprotocol/server-github'],param:{label:'GitHub personal access token',kind:'env',key:'GITHUB_PERSONAL_ACCESS_TOKEN',secret:true}},
+{id:'git',name:'Git',desc:'History, diffs and branches of a local repo.',needs:'uv',command:'uvx',args:['mcp-server-git','--repository'],param:{label:'Repo folder, e.g. C:\\code\\my-repo',kind:'arg'}},
+{id:'time',name:'Time zones',desc:'Current time and time zone conversion.',needs:'uv',command:'uvx',args:['mcp-server-time']}];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let hubTab='projects',hubDraft=null,hubArts=[],tasks=[],taskT=0;
+const allSkills=()=>[...SKILLS.map(([id,cmd,name,desc,prompt])=>({id,cmd,name,desc,prompt})),...set.skills.custom];
+const mySkills=()=>allSkills().filter(x=>set.skills.installed.includes(x.id));
+const mcpCfg=()=>{try{const j=JSON.parse(mcp.config||'{}');j.mcpServers=j.mcpServers||{};return j}catch{return {mcpServers:{}}}};
+function openHub(tab){hubTab=tab;hubDraft=null;renderHub();$('#hubDlg').showModal();closeSideMobile();if(tab==='tasks')loadTasks()}
+document.querySelectorAll('[data-hub]').forEach(b=>b.addEventListener('click',()=>openHub(b.dataset.hub)));
+$('#projbar').addEventListener('click',e=>{if(e.target.closest('button')){S.projectId=null;persist();render()}});
+function collectArtifacts(){const out=[];
+  for(const c of S.convos)for(const m of c.messages){if(m.role!=='assistant')continue;
+    for(const u of m.gen||[])out.push({cid:c.id,kind:'image',url:u,title:c.title,ts:c.updated});
+    if(!m.content)continue;const re=/(?:^|\n)```+([\w+#.-]*)[^\n]*\n([\s\S]*?)\n```/g;let x;
+    while((x=re.exec(m.content))){const lang=(x[1]||'').toLowerCase(),code=x[2];const vis=/^(html?|svg)$/.test(lang)&&/<(html|body|div|svg|!doctype|canvas|style|script)/i.test(code);if(!vis&&code.split('\n').length<15)continue;
+      const t=(code.match(/<title[^>]*>([^<]{1,80})<\/title>/i)||[])[1];out.push({cid:c.id,kind:vis?'page':'code',lang,code,title:t||c.title,ts:c.updated})}}
+  return out.sort((a,b)=>b.ts-a.ts).slice(0,80)}
+function schedText(t){const tm=t.time||'09:00';return t.kind==='once'?'Once, '+new Date(t.at*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):t.kind==='hourly'?'Every hour':t.kind==='daily'?'Every day at '+tm:t.kind==='weekdays'?'Weekdays at '+tm:`Every ${DAYS[t.weekday]||'week'} at ${tm}`}
+function renderHub(){
+  $('#hubTitle').textContent={projects:'Projects',artifacts:'Artifacts',plugins:'Plugins',tasks:'Scheduled tasks'}[hubTab];
+  const d=hubDraft;let h='';
+  if(hubTab==='projects'){
+    if(d&&d._t==='project')h=`<div class="form"><input class="inp" data-d="name" placeholder="Project name" value="${esc(d.name)}" maxlength="60"><input class="inp" data-d="desc" placeholder="What is it for? (optional)" value="${esc(d.desc)}" maxlength="160"><textarea data-d="instructions" placeholder="Instructions J.AI follows in every chat in this project (tone, goals, rules)…">${esc(d.instructions)}</textarea>
+      <div class="lab2">Knowledge files<small>Text, code, CSV, JSON. J.AI reads them in every chat in this project.</small></div>
+      ${d.files.map((f,i)=>`<div class="srv"><i></i><b>${esc(f.name)}</b><small>${Math.ceil(f.text.length/1000)}k chars</small><button class="iconbtn" data-h="pfileDel" data-id="${i}" title="Remove">${I.trash}</button></div>`).join('')}
+      <div class="lab2">Code folder<small>Optional. Lets J.AI read, edit and run code in this folder (asks before changes).</small></div><input class="inp" data-d="workspace" placeholder="C:\\Users\\you\\code\\my-app" value="${esc(d.workspace||'')}" spellcheck="false">
+      <div class="r"><button class="btn sm" data-h="pfileAdd">${I.clip}Add files</button><span class="sp"></span>${d.id?`<button class="btn sm danger" data-h="projDel">Delete</button>`:''}<button class="btn sm" data-h="back">Cancel</button><button class="btn primary sm" data-h="projSave">Save</button></div></div>`;
+    else{h=`<div class="hubtop"><p class="desc">Group chats around one goal, with their own instructions, knowledge files and code folder.</p><button class="btn primary sm" data-h="projNew">${I.plus}New project</button></div><div class="cards">`+set.projects.map(p=>`<div class="card${S.projectId===p.id?' cur':''}"><div class="card-t"><b>${esc(p.name)}</b></div><div class="card-d">${esc(p.desc||'No description')}</div><div class="card-f"><span class="fit">${S.convos.filter(c=>c.projectId===p.id).length} chats · ${(p.files||[]).length} files${p.workspace?' · code':''}</span><span class="sp"></span><button class="btn sm" data-h="projEdit" data-id="${p.id}">Edit</button><button class="btn primary sm" data-h="projOpen" data-id="${p.id}">Open</button></div></div>`).join('')+'</div>'+(set.projects.length?'':'<p class="desc">No projects yet.</p>')}
+  }
+  if(hubTab==='artifacts'){hubArts=collectArtifacts();
+    h=`<div class="hubtop"><p class="desc">Pages, images and code J.AI has made in your chats. Ask for a web page, app or chart (or use /page) to make more.</p></div><div class="cards">`+hubArts.map((a,i)=>`<div class="card"><div class="thumbf" data-h="artOpen" data-id="${i}">${a.kind==='image'?`<img src="${a.url}" style="width:100%;height:100%;object-fit:cover" alt="">`:a.kind==='page'?`<iframe sandbox="" loading="lazy" srcdoc="${esc(/^svg$/.test(a.lang)||/^\s*<svg/i.test(a.code)?`<body style="margin:0;display:grid;place-items:center;min-height:100vh">${a.code}</body>`:a.code)}"></iframe>`:`<pre>${esc(a.code.slice(0,900))}</pre>`}</div><div class="card-t"><b>${esc(a.title)}</b><span class="tag">${a.kind==='code'?esc(a.lang||'code'):a.kind}</span></div><div class="card-f"><span class="sp"></span><button class="btn sm" data-h="artChat" data-id="${i}">Open chat</button><button class="btn sm" data-h="artDl" data-id="${i}">${I.download}</button></div></div>`).join('')+'</div>'+(hubArts.length?'':'<p class="desc">Nothing here yet.</p>');
+  }
+  if(hubTab==='plugins'){
+    if(d&&d._t==='skill')h=`<div class="form"><input class="inp" data-d="name" placeholder="Skill name, e.g. Meeting notes" value="${esc(d.name)}" maxlength="40"><div class="r"><span>/</span><input class="inp" data-d="cmd" placeholder="command" value="${esc(d.cmd)}" maxlength="20" style="flex:1"></div><input class="inp" data-d="desc" placeholder="Short description" value="${esc(d.desc)}" maxlength="80"><textarea data-d="prompt" placeholder="Instructions the model follows when you use this skill…">${esc(d.prompt)}</textarea><div class="r"><span class="sp"></span><button class="btn sm" data-h="back">Cancel</button><button class="btn primary sm" data-h="skillSave">Save skill</button></div></div>`;
+    else{const cfg=mcpCfg();
+      h=`<div class="hubtop"><p class="desc"><b>Skills</b> are reusable instructions. Type <kbd>/</kbd> in a chat to use one.</p><button class="btn primary sm" data-h="skillNew">${I.plus}Create skill</button></div><div class="cards">`+allSkills().map(k=>{const on=set.skills.installed.includes(k.id),cust=k.id.startsWith('c_');return `<div class="card${on?' cur':''}"><div class="card-t"><b>${esc(k.name)}</b><span class="tag u">/${esc(k.cmd)}</span></div><div class="card-d">${esc(k.desc)}</div><div class="card-f"><span class="sp"></span>${cust?`<button class="btn sm danger" data-h="skillDel" data-id="${k.id}">Delete</button>`:''}<button class="btn sm${on?'':' primary'}" data-h="skillToggle" data-id="${k.id}">${on?'Remove':'Add'}</button></div></div>`}).join('')+`</div>
+      <div class="cat">Connectors<small>MCP servers that give models new tools. They run on this PC and ask before each use.</small></div>${info.remote?'<p class="desc">Connectors can only be added on the PC.</p>':''}<div class="cards">`+CONNECTORS.map(k=>{const on=!!cfg.mcpServers[k.id],sv=mcp.servers.find(x=>x.name===k.id);return `<div class="card${on?' cur':''}"><div class="card-t"><b>${esc(k.name)}</b><span class="tag">needs ${k.needs}</span></div><div class="card-d">${esc(k.desc)}</div>${on?`<span class="fit ${sv&&!sv.error?'ok':'bad'}"><i></i>${sv?(sv.error?esc(sv.error.slice(0,140)):`${(sv.tools||[]).length} tools ready`):'Starting…'}</span>`:k.param?`<input class="inp" data-cp="${k.id}" type="${k.param.secret?'password':'text'}" placeholder="${esc(k.param.label)}" spellcheck="false" autocomplete="off">`:''}<div class="card-f"><span class="sp"></span><button class="btn sm${on?'':' primary'}" data-h="${on?'conDel':'conAdd'}" data-id="${k.id}"${info.remote?' disabled':''}>${on?'Remove':'Add'}</button></div></div>`}).join('')+'</div>'}
+  }
+  if(hubTab==='tasks'){
+    if(d&&d._t==='task')h=`<div class="form"><input class="inp" data-d="name" placeholder="Task name, e.g. Morning tech news" value="${esc(d.name)}" maxlength="60"><textarea data-d="prompt" placeholder="What should J.AI do each time? e.g. Find today's top 5 AI news stories and summarise each in two lines with links.">${esc(d.prompt)}</textarea>
+      <div class="r"><select data-d="kind">${[['daily','Every day'],['weekdays','Weekdays'],['weekly','Every week'],['hourly','Every hour'],['once','Once']].map(([v,l])=>`<option value="${v}"${d.kind===v?' selected':''}>${l}</option>`).join('')}</select>${d.kind==='weekly'?`<select data-d="weekday">${DAYS.map((n,i)=>`<option value="${i}"${+d.weekday===i?' selected':''}>${n}</option>`).join('')}</select>`:''}${['daily','weekdays','weekly'].includes(d.kind)?`<input class="inp" type="time" data-d="time" value="${esc(d.time)}">`:''}${d.kind==='once'?`<input class="inp" type="datetime-local" data-d="at" value="${esc(d.at)}">`:''}</div>
+      <div class="r"><select data-d="model" style="flex:1">${models.map(n=>`<option value="${esc(n)}"${d.model===n?' selected':''}>${esc(shortName(n))}</option>`).join('')}</select><label><input type="checkbox" data-d="web"${d.web?' checked':''}>Can search the web</label></div>
+      <div class="r"><span class="sp"></span><button class="btn sm" data-h="back">Cancel</button><button class="btn primary sm" data-h="taskSave">Save task</button></div></div>`;
+    else h=`<div class="hubtop"><p class="desc">Prompts that run on a schedule. Each result arrives as a new chat on every device. J.AI keeps running in the background while a task is on (quit it from Settings → Phone & API). Runs missed while the PC was off happen at the next start.</p><button class="btn primary sm" data-h="taskNew">${I.plus}New task</button></div>`+tasks.map(t=>`<div class="irow"><div class="sl"><b>${esc(t.name)}</b><small>${esc(schedText(t))} · ${esc(shortName(t.model))}${t.web?' · web':''}<br>${t.running?'Running now…':t.enabled&&t.nextRun?'Next: '+new Date(t.nextRun*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Off'}${t.lastStatus?' · Last: '+esc(t.lastStatus.slice(0,90)):''}</small></div><button class="btn sm" data-h="taskRun" data-id="${t.id}"${t.running?' disabled':''}>Run now</button><button class="sw${t.enabled?' on':''}" data-h="taskToggle" data-id="${t.id}" aria-label="toggle"></button><button class="iconbtn" data-h="taskDel" data-id="${t.id}" title="Delete">${I.trash}</button></div>`).join('')+(tasks.length?'':'<p class="desc">No scheduled tasks yet.</p>');
+  }
+  const b=$('#hubBody'),st=b.scrollTop;b.innerHTML=h;b.scrollTop=st;
+}
+async function loadTasks(body){try{const j=await api('/jai/tasks',body);tasks=j.tasks||[];if(j.error)toast(j.error)}catch{}
+  if($('#hubDlg').open&&hubTab==='tasks'&&!hubDraft)renderHub();
+  clearInterval(taskT);taskT=setInterval(()=>{if(!$('#hubDlg').open||hubTab!=='tasks'){clearInterval(taskT);return}if(!hubDraft)api('/jai/tasks').then(j=>{if(JSON.stringify(j.tasks)!==JSON.stringify(tasks)){tasks=j.tasks||[];renderHub()}}).catch(()=>{})},4000)}
+$('#hubBody').addEventListener('input',e=>{const k=e.target.dataset.d;if(!k||!hubDraft)return;hubDraft[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='kind')renderHub()});
+$('#hubBody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-h]');if(!b||b.disabled)return;const a=b.dataset.h,id=b.dataset.id,d=hubDraft;
+  if(a==='back'){hubDraft=null;renderHub()}
+  if(a==='projNew'){hubDraft={_t:'project',id:'',name:'',desc:'',instructions:'',workspace:'',files:[]};renderHub()}
+  if(a==='projEdit'){const p=set.projects.find(x=>x.id===id);hubDraft={_t:'project',...p,files:[...(p.files||[])]};renderHub()}
+  if(a==='projSave'){if(!d.name.trim()){toast('Give the project a name');return}const p={id:d.id||uid(),name:d.name.trim(),desc:d.desc.trim(),instructions:d.instructions,workspace:(d.workspace||'').trim(),files:d.files};const i=set.projects.findIndex(x=>x.id===p.id);if(i>=0)set.projects[i]=p;else set.projects.push(p);hubDraft=null;save();renderHub();render()}
+  if(a==='projDel'&&confirm(`Delete project "${d.name}"? Its chats are kept.`)){set.projects=set.projects.filter(x=>x.id!==d.id);hubDraft=null;save();renderHub();render()}
+  if(a==='projOpen'){S.projectId=id;S.currentId=null;persist();$('#hubDlg').close();render();focusInput()}
+  if(a==='pfileDel'){d.files.splice(+id,1);renderHub()}
+  if(a==='pfileAdd'){const f=document.createElement('input');f.type='file';f.multiple=true;f.onchange=async()=>{for(const x of f.files){if(!(x.type.startsWith('text/')||/json|xml|javascript|csv/.test(x.type)||TEXT_EXT.test(x.name))){toast(`${x.name}: only text files work here`);continue}if(x.size>400*1024){toast(`${x.name} is too big (max 400 KB)`);continue}d.files.push({name:x.name,text:await x.text()})}renderHub()};f.click()}
+  if(a==='artOpen'||a==='artChat'||a==='artDl'){const x=hubArts[+id];if(!x)return;
+    if(a==='artDl'){if(x.kind==='image'){const l=document.createElement('a');l.href=x.url;l.download='jai-image.png';l.click()}else download('artifact.'+extFor(x.lang||'html'),x.code);return}
+    $('#hubDlg').close();if(a==='artOpen'&&x.kind==='page')openPreview(x.code,x.lang);else openConvo(x.cid)}
+  if(a==='skillNew'){hubDraft={_t:'skill',name:'',cmd:'',desc:'',prompt:''};renderHub()}
+  if(a==='skillSave'){const cmd=d.cmd.toLowerCase().replace(/[^a-z0-9-]/g,'');if(!d.name.trim()||!cmd||!d.prompt.trim()){toast('A skill needs a name, a command and instructions');return}if(allSkills().some(x=>x.cmd===cmd)){toast(`/${cmd} is already used`);return}const k={id:'c_'+uid(),cmd,name:d.name.trim(),desc:d.desc.trim()||'Custom skill',prompt:d.prompt.trim()};set.skills.custom.push(k);set.skills.installed.push(k.id);hubDraft=null;save();renderHub()}
+  if(a==='skillToggle'){const i=set.skills.installed.indexOf(id);if(i>=0)set.skills.installed.splice(i,1);else set.skills.installed.push(id);save();renderHub()}
+  if(a==='skillDel'&&confirm('Delete this skill?')){set.skills.custom=set.skills.custom.filter(x=>x.id!==id);set.skills.installed=set.skills.installed.filter(x=>x!==id);save();renderHub()}
+  if(a==='conAdd'||a==='conDel'){const k=CONNECTORS.find(x=>x.id===id),cfg=mcpCfg();
+    if(a==='conDel')delete cfg.mcpServers[id];
+    else{const en={command:k.command,args:[...k.args]};if(k.param){const v=(document.querySelector(`[data-cp="${id}"]`)?.value||'').trim();if(!v){toast('Fill in: '+k.param.label);return}if(k.param.kind==='arg')en.args.push(v);else en.env={[k.param.key]:v}}cfg.mcpServers[id]=en}
+    b.disabled=true;b.textContent=a==='conAdd'?'Starting…':'Removing…';const r=await loadMCP(JSON.stringify(cfg,null,2));
+    if(r&&r.error)toast(r.error);else if(a==='conAdd'){const sv=mcp.servers.find(x=>x.name===id);toast(sv&&!sv.error?`${k.name} connected: ${(sv.tools||[]).length} tools`:`${k.name} was added but couldn't start. It needs ${k.needs} installed.`)}renderHub()}
+  if(a==='taskNew'){hubDraft={_t:'task',name:'',prompt:'',kind:'daily',time:'09:00',weekday:1,at:'',model:set.model,web:true};renderHub()}
+  if(a==='taskSave'){const at=d.kind==='once'&&d.at?Math.floor(new Date(d.at).getTime()/1000):0;if(!d.name.trim()||!d.prompt.trim()){toast('A task needs a name and a prompt');return}if(d.kind==='once'&&!at){toast('Pick a date and time');return}hubDraft=null;await loadTasks({action:'save',task:{name:d.name.trim(),prompt:d.prompt.trim(),kind:d.kind,time:d.time,weekday:+d.weekday,at,model:d.model||set.model,web:!!d.web}});renderHub()}
+  if(a==='taskRun'){toast('Task started. The result will appear as a new chat.');loadTasks({action:'run',id})}
+  if(a==='taskToggle')loadTasks({action:'toggle',id});
+  if(a==='taskDel'&&confirm('Delete this task?'))loadTasks({action:'delete',id});
+});
+function slashUpdate(){const p=$('#slashPop'),m=input.value.match(/^\/([\w-]*)$/);if(!m){p.hidden=true;return}
+  const l=mySkills().filter(x=>x.cmd.startsWith(m[1].toLowerCase()));
+  p.innerHTML='<div class="ph">Skills</div>'+l.map(x=>`<button class="mi" data-slash="${esc(x.cmd)}"><span class="mic">${I.bolt}</span><span class="mt">/${esc(x.cmd)}<small>${esc(x.desc)}</small></span></button>`).join('')+`<hr><button class="mi" data-slash=""><span class="mic">${I.plug}</span><span class="mt">Get more skills</span></button>`;p.style.left='0';p.hidden=false}
+input.addEventListener('input',slashUpdate);
+$('#slashPop').addEventListener('click',e=>{const b=e.target.closest('[data-slash]');if(!b)return;closePops();if(!b.dataset.slash){input.value='';openHub('plugins');return}input.value='/'+b.dataset.slash+' ';input.focus();updateComposer()});
+
 /* ================= sync between devices ================= */
 let remote=null,remT=0,srvRev=0,syncReady=false,syncT=0,pushing=false,memSig='',profSig='';const lastSig={};
 const sigOf=c=>{const{mod,...r}=c;return JSON.stringify(r)};
-const profOf=()=>JSON.stringify({name:set.name,work:set.work,prefs:set.prefs,system:set.system});
+const profOf=()=>JSON.stringify({name:set.name,work:set.work,prefs:set.prefs,system:set.system,projects:set.projects,skills:set.skills});
 function scheduleSync(){if(!syncReady)return;clearTimeout(syncT);syncT=setTimeout(pushSync,400)}
 async function pushSync(){
   if(pushing){scheduleSync();return}
@@ -1193,7 +1427,7 @@ async function pullSync(){
   for(const rc of j.convos||[]){
     if(!rc||!rc.id||running.has(rc.id))continue;
     const i=S.convos.findIndex(c=>c.id===rc.id);
-    if(i<0){S.convos.push(rc);lastSig[rc.id]=sigOf(rc);changed=true}
+    if(i<0){S.convos.push(rc);lastSig[rc.id]=sigOf(rc);changed=true;if(rc.task&&syncReady)toast('Scheduled task finished: '+rc.title)}
     else if((rc.mod||0)>(S.convos[i].mod||0)){S.convos[i]=rc;lastSig[rc.id]=sigOf(rc);changed=true;if(rc.id===S.currentId)cur=true}
     else if((rc.mod||0)===(S.convos[i].mod||0)&&lastSig[rc.id]===undefined)lastSig[rc.id]=sigOf(S.convos[i]);
   }
@@ -1246,6 +1480,7 @@ function renderSettings(){
     <div class="srow"><div class="sl"><b>Run Python</b><small>${info.python?'Runs scripts on your PC. Asks before every run unless you choose "Always allow".':'Python isn\'t installed. Install it from python.org (tick "Add to PATH"), then restart J.AI.'}</small></div>${sw('tools.python',set.tools.python&&info.python,!info.python)}</div>
     <div class="srow"><div class="sl"><b>Ask before every tool</b><small>Off: only MCP tools and Python ask first</small></div>${sw('askAll',set.askAll)}</div>
     ${Object.keys(S.allow).length?`<div class="srow"><div class="sl"><b>Always-allowed tools</b><small>${esc(Object.keys(S.allow).join(', '))}</small></div><button class="btn sm" data-act="resetAllow">Reset</button></div>`:''}
+    <h3>Code workspace</h3><div class="srow col"><div class="sl"><b>Workspace folder</b><small>Turns J.AI into a coding agent for this one folder: it can list, read, search and edit files and run commands there. Edits and commands ask first. Reads <code>AGENTS.md</code> in the folder as standing instructions. A project can set its own folder. Leave empty to turn off.</small></div><input class="inp" data-f="workspace" value="${esc(set.workspace)}" placeholder="C:\\Users\\you\\code\\my-app" spellcheck="false"></div>
     <h3>MCP servers</h3><p class="desc">Connect extra tools (files, GitHub, databases, browsers…) using the standard mcpServers JSON format. Servers run on your PC. Ones started with <code>npx</code> need <b>Node.js</b> installed.</p>
     <div class="srow"><div class="sl"><b>Use MCP tools in chats</b></div>${sw('tools.mcp',set.tools.mcp)}</div>
     <div class="srvs">${mcpLoading?'<div class="srv"><span class="pulse"></span>Starting servers…</div>':mcp.servers.length?mcp.servers.map(s=>`<div class="srv${s.error?' bad':''}"><i></i><b>${esc(s.name)}</b><small>${s.error?esc(s.error):`${(s.tools||[]).length} tools: ${esc((s.tools||[]).map(t=>t.name).slice(0,6).join(', '))}${(s.tools||[]).length>6?'…':''}`}</small></div>`).join(''):'<div class="srv" style="color:var(--faint)">No servers configured</div>'}</div>
@@ -1257,6 +1492,7 @@ function renderSettings(){
     if(!r)h='<h3>Phone & API</h3><p class="desc">Loading…</p>';
     else{
       h=`<h3>Use J.AI from your phone</h3><p class="desc">Chat with the models on this PC from your phone's browser. Your chats stay in sync on both.</p>
+      <details class="think" style="margin-top:8px"><summary>How to connect your phone</summary><div class="md"><ol><li>Turn on <b>Allow phone access</b> below. If Windows Firewall asks, tick <b>Private networks</b> and allow.</li><li>Connect your phone to the <b>same Wi-Fi</b> as this PC (not a guest network).</li><li>On the phone, open Safari or Chrome and type the address shown below, for example <code>http://192.168.1.20:47812</code>.</li><li>On this PC, click <b>Pair a device</b>, then type the 6-digit code on the phone.</li><li>Optional: use the browser's <b>Add to Home Screen</b> so J.AI opens like an app.</li></ol><p><b>Away from home:</b> install Tailscale on this PC and your phone, sign in to both, then use the address here that starts with <code>100.</code></p><p><b>Page won't load?</b> Check both devices are on the same Wi-Fi, that J.AI is running on the PC, and that Windows Firewall allows J.AI on private networks. Keep the PC awake.</p></div></details>
       <div class="srow"><div class="sl"><b>Allow phone access</b><small>Only devices on your own network (home Wi-Fi or Tailscale) can connect, and each one must be paired with a code. Connections from the internet are always refused.</small></div>${rs('enabled',r.enabled)}</div>`;
       if(r.enabled){
         if(r.error)h+=`<div class="err">${esc(r.error)}</div>`;
