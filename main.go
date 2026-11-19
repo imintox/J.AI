@@ -125,6 +125,11 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 		if remote {
 			var h struct{ Name string }
 			json.Unmarshal(body, &h)
+			switch h.Name { // these act on the PC itself and never run for a phone or the API
+			case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "send_email", "system_info":
+				writeJSON(w, map[string]any{"error": "This tool only works from the PC itself."})
+				return
+			}
 			if h.Name != "web_search" && h.Name != "fetch_url" && !remoteAllowsTools() {
 				writeJSON(w, map[string]any{"error": "This tool can only run from the PC. Allow it in J.AI Settings → Phone & API on the PC."})
 				return
@@ -195,6 +200,7 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 		go func() { time.Sleep(300 * time.Millisecond); shutdown(0) }()
 	}))
 	mux.HandleFunc("/jai/browser/", localOnly(browserHandler))
+	mux.HandleFunc("/jai/pc", localOnly(pcSettingsHandler))
 	mux.HandleFunc("/jai/installed", localOnly(installedHandler))
 	mux.HandleFunc("/jai/extract", guard(extractHandler))
 	mux.HandleFunc("/jai/lib/", guard(libHandler))

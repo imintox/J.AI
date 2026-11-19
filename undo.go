@@ -79,7 +79,7 @@ func undoEdit(root, id string, force bool) (string, error) {
 	}
 	absRoot, _ := filepath.Abs(root)
 	recRoot, _ := filepath.Abs(rec.Root)
-	if !strings.EqualFold(absRoot, recRoot) {
+	if !strings.EqualFold(absRoot, recRoot) && recRoot != filepath.VolumeName(recRoot)+string(filepath.Separator) {
 		return "", errors.New("this edit belongs to a different workspace")
 	}
 	if r, err := filepath.Rel(recRoot, rec.Path); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) || filepath.IsAbs(r) {

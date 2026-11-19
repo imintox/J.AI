@@ -133,6 +133,9 @@ main.empty #spacer{flex:1 1 0}
 .msg.user{margin-bottom:0}
 .msg.user+.msg.ai{margin-top:8px}
 .msg.user{display:flex;flex-direction:column;align-items:flex-end}
+.uedit{width:min(100%,680px);margin-left:auto;background:var(--panel2);border:1px solid var(--accent);border-radius:16px;padding:10px 12px}
+.uedit textarea{display:block;width:100%;background:none;border:0;outline:none;resize:none;color:var(--text);font:inherit;font-size:15.5px;line-height:1.5;min-height:26px}
+.uedit-b{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.uedit-b small{flex:1;min-width:140px;color:var(--faint);font-size:12px}
 .bubble{background:var(--panel2);border-radius:18px;padding:10px 16px;max-width:82%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px}
 .uimgs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:6px;max-width:82%}
 .uimgs img{height:140px;max-width:100%;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
@@ -260,9 +263,17 @@ main.empty #spacer{flex:1 1 0}
 #pane header{border-bottom:1px solid var(--border)}
 #pane iframe{flex:1;border:0;background:#fff;width:100%}
 #paneBrowser{flex:1;display:flex;flex-direction:column;min-height:0}#paneBrowser[hidden]{display:none}
-#paneUrl{font:12.5px var(--mono);color:var(--faint);padding:8px 14px;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#paneShotWrap{flex:1;overflow:auto;background:#0b0f14;display:flex;align-items:flex-start;justify-content:center;padding:12px}
-#paneShot{max-width:100%;border-radius:8px;border:1px solid var(--border);display:none}#paneNote{color:var(--faint);font-size:13.5px;margin:auto}
+#paneNav{display:flex;align-items:center;gap:2px;padding:6px 10px;border-bottom:1px solid var(--border)}#paneNav .iconbtn{width:30px;height:30px;flex:none}#paneNav svg{width:16px;height:16px}
+#paneUrl{flex:1;min-width:0;height:32px;font-size:13px;margin-left:6px;border-radius:16px;padding:0 14px}
+#paneShotWrap{flex:1;min-height:0;overflow:hidden;background:#0b0f14;display:flex;align-items:flex-start;justify-content:center;outline:none}#paneShotWrap:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+#paneShot{width:100%;height:auto;max-height:100%;object-fit:contain;object-position:top;display:none;cursor:default;user-select:none}#paneNote{color:var(--faint);font-size:13.5px;margin:auto;padding:20px;text-align:center}
+#workBar:empty{display:none}#workBar{margin:0 0 8px 2px}
+.workline{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:5px 8px;border-radius:8px;color:var(--muted);font-size:13.5px;text-align:left}.workline:hover{background:var(--panel2);color:var(--text)}
+.workline .wt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.workline small{flex:none;color:var(--faint);font-variant-numeric:tabular-nums}.workline em{display:grid;flex:none;opacity:.6;transition:transform .15s var(--ease)}.workline em.op{transform:rotate(90deg)}.workline em svg{width:14px;height:14px}
+.wdots{display:inline-flex;gap:3px;flex:none}.wdots i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:wd 1.2s ease-in-out infinite}.wdots i:nth-child(2){animation-delay:.18s}.wdots i:nth-child(3){animation-delay:.36s}
+.workline.wait .wdots i{background:#ffd24a;animation-duration:2s}
+@keyframes wd{0%,60%,100%{opacity:.25;transform:scale(.8)}30%{opacity:1;transform:scale(1.15)}}
+.worklist{margin:2px 0 4px 30px;padding:0;list-style:none;font-size:12.5px;color:var(--faint);max-height:150px;overflow:auto}.worklist li{padding:2px 0}.worklist li.done::before{content:'✓ ';color:var(--accent)}.worklist li.running{color:var(--text)}.worklist li.running::before{content:'• ';color:var(--accent)}.worklist li.error::before,.worklist li.denied::before{content:'× ';color:#ff7a90}
 
 /* dialogs */
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.5);max-height:calc(100dvh - 32px);overflow:hidden}
@@ -440,17 +451,41 @@ dialog[open]::backdrop{animation:fade .2s ease both}
 .diff .dh{color:var(--faint);padding:5px 10px;border-bottom:1px solid var(--border);white-space:normal;min-width:0}
 .diff .da{background:rgba(46,200,120,.14);color:#58d68d}.diff .dd{background:rgba(255,77,109,.13);color:#ff7a90}.diff .dc{color:var(--muted,var(--faint))}
 .dstat{font-size:11.5px;margin-left:6px;color:var(--faint)}.dstat i{color:#58d68d;font-style:normal}.dstat u{color:#ff7a90;text-decoration:none}
-.askq{margin:8px 0 2px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
-.askq p{margin:0 0 10px;font-weight:600}.askopts{display:flex;flex-wrap:wrap;gap:8px}.askother{display:flex;gap:8px;margin-top:10px}.askother .inp{flex:1;min-width:0}
-.askans{color:var(--accent2,var(--accent));font-weight:600}
+.askq{margin:6px 0 10px;max-width:620px;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden}
+.askq.live{border-color:var(--accentbd,var(--accent));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);animation:rise .22s var(--ease) both}
+.askh{display:flex;align-items:flex-start;gap:10px;padding:13px 16px 0;font-weight:600;font-size:15px;line-height:1.4}.askh svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--accent)}
+.askq.done .askh{padding:10px 14px 0;font-weight:500;font-size:13.5px;color:var(--muted)}.askq.done .askh svg{width:15px;height:15px;opacity:.75}
+.askopts{display:flex;flex-direction:column;gap:6px;padding:12px 12px 0}
+.askopt{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);text-align:left;font-size:14.5px;line-height:1.35}.askopt:hover{border-color:var(--accent);background:var(--accentbg,var(--panel2))}
+.askopt kbd{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;border:1px solid var(--border2,var(--border));font:600 11.5px var(--sans);color:var(--muted);background:var(--panel)}.askopt:hover kbd{color:var(--accent);border-color:var(--accent)}
+.askopt span{min-width:0;overflow-wrap:anywhere}
+.askother{display:flex;gap:8px;padding:8px 12px 0}.askother .inp{flex:1;min-width:0;height:36px}
+.askhint{display:block;padding:8px 16px 12px;color:var(--faint);font-size:12px}
+.askres{display:flex;align-items:center;gap:8px;margin:8px 14px 11px 39px;padding:5px 11px;width:fit-content;max-width:calc(100% - 53px);border-radius:999px;background:var(--accentbg,var(--panel2));border:1px solid var(--accentbd,var(--border));color:var(--text);font-size:13.5px;font-weight:500}
+.askres svg{flex:none;width:14px;height:14px;color:var(--accent)}.askres span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.askres.none{background:none;border-style:dashed;color:var(--faint);font-weight:400}
+@media (max-width:700px){.askres{margin-left:14px;max-width:calc(100% - 28px)}}
 #todoBar:empty{display:none}#todoBar{margin-bottom:10px}
 .todos{border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
 .todos summary{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;list-style:none;position:relative;font-size:13.5px}.todos summary::-webkit-details-marker{display:none}
 .todos summary span{color:var(--faint)}.todos summary i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);transition:width .4s var(--ease)}
 .todos ul{margin:0;padding:4px 14px 10px;list-style:none;max-height:190px;overflow:auto}
 .todos li{display:flex;gap:9px;align-items:flex-start;padding:3px 0;font-size:13.5px}.todos li span{flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%;border:1.5px solid var(--faint)}
-.todos li.in_progress span{border-color:var(--accent);border-top-color:transparent;animation:spin .9s linear infinite}.todos li.done{color:var(--faint);text-decoration:line-through}.todos li.done span{background:var(--accent);border-color:var(--accent)}
+.todos li.in_progress span{border-color:var(--accent);border-top-color:transparent;animation:spin .9s linear infinite}.todos.idle li.in_progress span{animation:none;border-top-color:var(--accent);border-style:dashed}.todos summary .iconbtn{width:26px;height:26px}.todos summary .iconbtn svg{width:14px;height:14px}.todos li.done{color:var(--faint);text-decoration:line-through}.todos li.done span{background:var(--accent);border-color:var(--accent)}
 @keyframes spin{to{transform:rotate(360deg)}}
+.doccard{display:flex;align-items:center;gap:12px;margin:4px 0 14px;padding:10px 8px 10px 12px;max-width:560px;border:1px solid var(--border);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.doccard:hover{border-color:var(--border2,var(--faint))}.doccard.on{border-color:var(--accent)}
+.doccard .dic{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:var(--panel2);color:var(--accent)}.doccard .dic svg{width:20px;height:20px}
+.doccard .dtx{flex:1;min-width:0}.doccard b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.doccard small{display:flex;align-items:center;gap:6px;color:var(--faint);font-size:12.5px}
+#paneDoc{flex:1;min-height:0;display:flex;flex-direction:column}#paneDoc[hidden]{display:none}
+#docBar{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:12.5px}#docBar small{color:var(--faint);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+#docBody{flex:1;min-height:0;overflow:auto;background:var(--code)}#docBody iframe{width:100%;height:100%;border:0;background:#fff;display:block}
+.docpre{margin:0;padding:14px 0;font:13px/1.6 var(--mono);color:var(--codetx);counter-reset:ln;min-width:max-content}.docpre code{background:none;border:0;padding:0;white-space:pre;font:inherit}
+.docpre .ln{display:inline-block;width:100%;padding-right:18px}.docpre .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:3.2em;margin-right:14px;text-align:right;color:var(--faint);opacity:.55;user-select:none}
+.docmd{max-width:760px;margin:0 auto;padding:26px 30px 40px;background:var(--side);min-height:100%}#docBody:has(.docmd){background:var(--side)}
+.docwait{color:var(--faint);padding:30px;text-align:center;font-size:13.5px}
+.hc{color:#7d8b99;font-style:italic}.hs{color:#7ee0a3;font-style:normal}.hn{color:#f2b56b;font-style:normal}.hk{color:#c7a0ff;font-style:normal}.hf{color:#7cc7ff;font-style:normal}.ha{color:#f2b56b;font-style:normal}
+[data-skin="light"] .hc{color:#6a737d}[data-skin="light"] .hs{color:#22863a}[data-skin="light"] .hn{color:#b35900}[data-skin="light"] .hk{color:#6f42c1}[data-skin="light"] .hf{color:#005cc5}[data-skin="light"] .ha{color:#b35900}
+@media (max-width:700px){.docmd{padding:18px 16px 30px}.doccard{max-width:100%}}
 </style>
 </head>
 <body>
@@ -503,7 +538,7 @@ dialog[open]::backdrop{animation:fade .2s ease both}
     <div id="composer">
       <div class="banner" id="conn" hidden><div id="connMsg"></div><span class="sp"></span><button class="btn sm" id="retryConn">Retry</button></div>
       <div class="box" id="box">
-        <div id="queue"></div><div id="editBar"></div><div id="todoBar"></div>
+        <div id="queue"></div><div id="editBar"></div><div id="todoBar"></div><div id="workBar"></div>
         <div id="attach"></div>
         <textarea id="input" rows="1" placeholder="How can I help you today?"></textarea>
         <div class="row">
@@ -527,7 +562,8 @@ dialog[open]::backdrop{animation:fade .2s ease both}
   <aside id="pane" hidden>
     <header><button class="iconbtn" id="paneClose" title="Close preview" data-i="x"></button><div id="paneTitle" style="flex:1;font-size:14px;padding:0 6px">Preview</div><button class="iconbtn" id="paneDl" title="Download" data-i="download"></button></header>
     <div id="paneAct" hidden></div>
-    <div id="paneBrowser" hidden><div id="paneUrl"></div><div id="paneShotWrap"><img id="paneShot" alt="Browser view"><p id="paneNote">Waiting for the page…</p></div></div>
+    <div id="paneDoc" hidden><div id="docBar"></div><div id="docBody"></div></div>
+    <div id="paneBrowser" hidden><div id="paneNav"><button class="iconbtn" data-bn="back" title="Back"></button><button class="iconbtn" data-bn="forward" title="Forward"></button><button class="iconbtn" data-bn="reload" title="Reload"></button><input id="paneUrl" class="inp" placeholder="Search or type an address" spellcheck="false" autocomplete="off"></div><div id="paneShotWrap" tabindex="0"><img id="paneShot" alt="Browser view" draggable="false"><p id="paneNote">Waiting for the page…</p></div></div>
     <iframe id="paneFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Preview"></iframe>
   </aside>
 </div>
@@ -768,6 +804,66 @@ function inline(s){
 }
 const RE={fence:/^\s*(```+|~~~+)\s*([\w+#.-]*)/,head:/^(#{1,6})\s+(.*)$/,hr:/^\s*([-*_])(\s*\1){2,}\s*$/,quote:/^\s*>/,li:/^(\s*)([-*+]|\d+[.)])\s+(.*)$/,trow:/^\s*\|.*\|\s*$/,tsep:/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/};
 function isBlockStart(l,next){return RE.fence.test(l)||RE.head.test(l)||RE.hr.test(l)||RE.quote.test(l)||RE.li.test(l)||(RE.trow.test(l)&&next!==undefined&&RE.tsep.test(next))}
+/* ---------- documents: long code and writing open in the side panel ---------- */
+// A script, file, document or note in a reply shows as a card in the chat and opens on the
+// right, where it fills in live while it is written.
+const docStore=new Map(),docDismissed=new Set(),docLive=new Set(),docAuto=new Set();let mdCtx=null,docOpen=null,docMode='',docFollow=true;
+const LANGN={py:'Python',python:'Python',js:'JavaScript',javascript:'JavaScript',jsx:'JSX',ts:'TypeScript',typescript:'TypeScript',tsx:'TSX',html:'HTML',htm:'HTML',css:'CSS',scss:'SCSS',json:'JSON',sh:'Shell',bash:'Bash',shell:'Shell',zsh:'Shell',powershell:'PowerShell',ps1:'PowerShell',ps:'PowerShell',bat:'Batch',cmd:'Batch',sql:'SQL',java:'Java',kotlin:'Kotlin',swift:'Swift',go:'Go',rust:'Rust',rs:'Rust',c:'C',cpp:'C++','c++':'C++',cs:'C#',csharp:'C#',php:'PHP',rb:'Ruby',ruby:'Ruby',lua:'Lua',yaml:'YAML',yml:'YAML',toml:'TOML',ini:'INI',xml:'XML',svg:'SVG',md:'Markdown',markdown:'Markdown',txt:'Text',text:'Text',plain:'Text',note:'Note',csv:'CSV',dockerfile:'Dockerfile',r:'R',dart:'Dart',vue:'Vue',svelte:'Svelte'};
+const isProse=l=>/^(md|markdown|txt|text|plain|note|notes|doc|document|letter|essay)$/i.test(l||'');
+function docTitle(code,lang,info){
+  let m=/\b(?:title|file(?:name)?|name)\s*[=:]\s*(?:"([^"]+)"|'([^']+)'|(\S+))/i.exec(info||'');if(m)return (m[1]||m[2]||m[3]).slice(0,80);
+  m=/(?:^|\s)([\w.-]+\.(?:py|js|ts|tsx|jsx|html?|css|json|sh|ps1|bat|sql|go|rs|java|cs|cpp|c|rb|php|lua|ya?ml|toml|md|txt|csv))\s*$/i.exec(info||'');if(m)return m[1];
+  const lines=code.split('\n').slice(0,6);
+  if(isProse(lang)||/^(md|markdown)$/i.test(lang)){const h=code.match(/^\s{0,3}#{1,3}\s+(.+)$/m);if(h)return h[1].replace(/[*_`#]/g,'').trim().slice(0,80)}
+  for(const l of lines){const f=/^\s*(?:#|\/\/|--|;|<!--|\/\*|rem\s)\s*(?:file(?:name)?\s*[:=]\s*)?([\w./\\-]+\.[a-z0-9]{1,5})\b/i.exec(l);if(f)return f[1].split(/[\\/]/).pop()}
+  const t=(code.match(/<title[^>]*>([^<]{1,80})<\/title>/i)||[])[1];if(t)return t.trim();
+  const ln=LANGN[(lang||'').toLowerCase()]||(lang?lang[0].toUpperCase()+lang.slice(1):'');
+  return isProse(lang)?(ln==='Note'?'Note':'Document'):(ln?ln+' '+(/^(html?|svg)$/i.test(lang)?'page':/^(json|ya?ml|toml|ini|xml|csv)$/i.test(lang)?'file':'script'):'Code')}
+const isDocBlock=(code,lang)=>{const n=code.split('\n').length;return isProse(lang)?n>=5||code.length>400:n>=15||code.length>1300};
+function docIcon(d){return isProse(d.lang)?I.file:/^(html?|svg)$/i.test(d.lang)?I.globe:I.code}
+function docCard(key,d){const n=d.code.split('\n').length,ln=LANGN[(d.lang||'').toLowerCase()]||d.lang||'Text',on=docOpen===key&&!$('#pane').hidden&&!$('#paneDoc').hidden;
+  return `<div class="doccard${on?' on':''}" data-doc="${key}" title="Open"><span class="dic">${docIcon(d)}</span><div class="dtx"><b>${esc(d.title)}</b><small>${d.writing?'<span class="pulse"></span>Writing… ':''}${esc(ln)} · ${n} line${n===1?'':'s'}</small></div><button class="mini" data-act="doccopy" title="Copy">${I.copy}</button><button class="mini" data-act="docdl" title="Download">${I.download}</button></div>`}
+function docFile(d){const t=d.title||'document';return /\.[a-z0-9]{1,5}$/i.test(t)?t.replace(/[\\/:*?"<>|]/g,'_'):t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)+'.'+(isProse(d.lang)?(/^(md|markdown)$/i.test(d.lang)||/^\s*#/m.test(d.code)?'md':'txt'):extFor(d.lang||'txt'))}
+const KW={c:'abstract as async await break case catch class const continue default defer delete do else enum export extends false final finally fn for from func function go if impl implements import in instanceof interface let loop match mod mut new nil null of package private protected pub public readonly return self static struct super switch this throw throws trait true try type typeof undefined use var void where while with yield',
+  py:'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass print raise return self True try while with yield',
+  sh:'case do done echo elif else esac exit export fi for function if in local return set then until while',
+  ps:'begin break catch continue do else elseif end exit filter finally for foreach function if in param process return switch throw trap try until while',
+  sql:'add all alter and as asc by case create delete desc distinct drop else end exists from group having in index inner insert into is join key left like limit not null on or order outer primary references right select set table then union unique update values view when where'};
+function highlight(code,lang){const l=(lang||'').toLowerCase();
+  if(isProse(l))return esc(code);
+  const fam=/^(py|python)$/.test(l)?'py':/^(sh|bash|shell|zsh)$/.test(l)?'sh':/^(ps1|powershell|ps)$/.test(l)?'ps':/^sql$/.test(l)?'sql':/^(html?|xml|svg|vue|svelte)$/.test(l)?'ml':/^(json|ya?ml|toml|ini|csv)$/.test(l)?'data':'c';
+  if(fam==='ml')return esc(code).replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?)([\w:-]+)|([\w:-]+)(=)(&quot;[^&]*?&quot;|'[^']*')/g,(m,cm,op,tag,at,eq,val)=>cm?`<i class="hc">${cm}</i>`:op?`${op}<i class="hk">${tag}</i>`:`<i class="ha">${at}</i>${eq}<i class="hs">${val}</i>`);
+  const words=new Set((KW[fam]||KW.c).split(' ')),ci=fam==='sql'||fam==='ps';
+  const cm=fam==='py'||fam==='sh'||fam==='ps'||fam==='data'&&/^(ya?ml|toml|ini)$/.test(l)?'#[^\\n]*':fam==='sql'?'--[^\\n]*|/\\*[\\s\\S]*?\\*/':'//[^\\n]*|/\\*[\\s\\S]*?\\*/';
+  const st=fam==='py'?`"""[\\s\\S]*?"""|'''[\\s\\S]*?'''|f?"(?:\\\\.|[^"\\\\\\n])*"|f?'(?:\\\\.|[^'\\\\\\n])*'`:"`(?:\\\\.|[^`\\\\])*`|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'";
+  const re=new RegExp(`(${cm})|(${st})|(\\b\\d[\\d_.]*(?:e[+-]?\\d+)?\\b|\\b0x[0-9a-f]+\\b)|(\\$?[A-Za-z_][\\w-]*)`,'gi');let out='',last=0,x;
+  while((x=re.exec(code))){out+=esc(code.slice(last,x.index));const t=x[0];
+    if(x[1])out+=`<i class="hc">${esc(t)}</i>`;else if(x[2])out+=`<i class="hs">${esc(t)}</i>`;else if(x[3])out+=`<i class="hn">${esc(t)}</i>`;
+    else if(fam!=='data'&&words.has(ci?t.toLowerCase():t))out+=`<i class="hk">${esc(t)}</i>`;else if(fam!=='data'&&code[re.lastIndex]==='(')out+=`<i class="hf">${esc(t)}</i>`;else out+=esc(t);last=re.lastIndex}
+  return out+esc(code.slice(last))}
+function hidePanes(){$('#paneAct').hidden=true;$('#paneBrowser').hidden=true;$('#paneFrame').hidden=true;$('#paneDoc').hidden=true}
+function openDoc(key,auto){const d=docStore.get(key);if(!d)return;bvOn=false;clearTimeout(bvT);hidePanes();docOpen=key;docMode=/^(html?|svg)$/i.test(d.lang)&&!d.writing?'preview':isProse(d.lang)?'preview':'code';docFollow=true;
+  $('#paneDoc').hidden=false;$('#pane').hidden=false;$('#paneDl').hidden=false;renderDoc(true);document.querySelectorAll('.doccard').forEach(x=>x.classList.toggle('on',x.dataset.doc===key))}
+function openDocRaw(code,lang,title){const key='raw:'+code.length+':'+code.slice(0,40);docStore.set(key,{code,lang:lang||'',title:title||docTitle(code,lang||'',''),writing:false});openDoc(key)}
+function renderDoc(fresh){const d=docStore.get(docOpen);if(!d||$('#paneDoc').hidden)return;paneCode=d.code;paneLang=d.lang;paneName=docFile(d);
+  $('#paneTitle').textContent=d.title;const web=/^(html?|svg)$/i.test(d.lang),canPrev=web||isProse(d.lang),n=d.code.split('\n').length;
+  if(fresh||!$('#docBar').dataset.k||$('#docBar').dataset.k!==docOpen+docMode+canPrev+!!d.writing){$('#docBar').dataset.k=docOpen+docMode+canPrev+!!d.writing;
+    $('#docBar').innerHTML=`${canPrev?`<div class="seg"><button data-dm="preview" class="${docMode==='preview'?'on':''}">Preview</button><button data-dm="code" class="${docMode==='code'?'on':''}">${web?'Code':'Source'}</button></div>`:''}<small id="docInfo"></small><span style="flex:1"></span><button class="mini" data-dm="copy" title="Copy">${I.copy}<span>Copy</span></button>`}
+  $('#docInfo').innerHTML=(d.writing?'<span class="pulse"></span>Writing… ':'')+`${esc(LANGN[(d.lang||'').toLowerCase()]||d.lang||'Text')} · ${n} line${n===1?'':'s'}`;
+  const body=$('#docBody'),atEnd=body.scrollHeight-body.scrollTop-body.clientHeight<60;
+  if(docMode==='preview'&&web){if(d.writing){body.innerHTML='<p class="docwait">The page shows here when it is finished.</p>';return}
+    if(body.dataset.src!==d.code||!body.querySelector('iframe')){body.dataset.src=d.code;body.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Preview"></iframe>';body.querySelector('iframe').srcdoc=/^svg$/i.test(d.lang)||/^\s*<svg/i.test(d.code)?`<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff">${d.code}</body>`:d.code}return}
+  body.dataset.src='';
+  if(docMode==='preview')body.innerHTML=`<article class="md docmd">${md(d.code)}</article>`;
+  else body.innerHTML=`<pre class="docpre"><code>${highlight(d.code,d.lang).split('\n').map(l=>`<span class="ln">${l||' '}</span>`).join('\n')}</code></pre>`;
+  if(d.writing&&docFollow&&(atEnd||fresh))body.scrollTop=body.scrollHeight}
+// Called after a message is painted: refresh the open document and open new ones while a reply streams.
+function syncDocs(m){if(!m||m.role!=='assistant')return;const keys=[...docStore.keys()].filter(k=>k.startsWith(m.id+':'));if(!keys.length)return;
+  const c=current(),last=c&&c.messages[c.messages.length-1]===m;
+  if(docOpen&&keys.includes(docOpen)&&!$('#pane').hidden&&!$('#paneDoc').hidden)renderDoc();
+  if(m.streaming)docLive.add(m.id);
+  if(docLive.has(m.id)&&last&&innerWidth>1100&&!info.remote){const k=keys[keys.length-1],d=docStore.get(k);
+    if(d&&!docAuto.has(k)&&!docDismissed.has(k)&&docOpen!==k&&(docAuto.add(k),true)&&($('#pane').hidden||!$('#paneDoc').hidden||!$('#paneAct').hidden||(!$('#paneBrowser').hidden&&!bvBusy)))openDoc(k,true)}}
 function codeBlock(code,lang){
   const l=(lang||'').toLowerCase();
   const prev=/^(html?|svg|xml)$/.test(l)&&/<(html|body|div|svg|!doctype|canvas|style|script)/i.test(code);
@@ -790,7 +886,9 @@ function md(src){
   const L=String(src).replace(/\r/g,'').split('\n'),out=[];let i=0;
   while(i<L.length){
     const l=L[i];let m=l.match(RE.fence);
-    if(m){const fc=m[1][0],fl=m[1].length;const close=new RegExp('^\\s*\\'+fc+'{'+fl+',}\\s*$');const b=[];i++;while(i<L.length&&!close.test(L[i])){b.push(L[i]);i++}i++;out.push(codeBlock(b.join('\n'),m[2]));continue}
+    if(m){const fc=m[1][0],fl=m[1].length,info=l.replace(/^\s*(```+|~~~+)\s*/,'');const close=new RegExp('^\\s*\\'+fc+'{'+fl+',}\\s*$');const b=[];i++;while(i<L.length&&!close.test(L[i])){b.push(L[i]);i++}const closed=i<L.length;i++;const code=b.join('\n');
+      if(mdCtx&&isDocBlock(code,m[2])){const key=mdCtx.mid+':'+(mdCtx.n++),d={code,lang:m[2]||'',title:docTitle(code,m[2]||'',info),writing:!closed&&mdCtx.streaming};docStore.set(key,d);out.push(docCard(key,d));continue}
+      out.push(codeBlock(code,m[2]));continue}
     if(!l.trim()){i++;continue}
     if((m=l.match(RE.head))){out.push(`<h${m[1].length}>${inline(m[2].replace(/\s#+\s*$/,''))}</h${m[1].length}>`);i++;continue}
     if(RE.hr.test(l)){out.push('<hr>');i++;continue}
@@ -850,7 +948,7 @@ $('#list').addEventListener('keydown',e=>{if(!e.target.matches('[data-rename]'))
 $('#list').addEventListener('focusout',e=>{if(e.target.matches('[data-rename]')&&editingId)commitRename(e.target)});
 $('#q').addEventListener('input',e=>{query=e.target.value;renderList()});
 function fadeThread(){const t=$('#thread');t.classList.remove('sw');void t.offsetWidth;t.classList.add('sw')}
-function openConvo(id){navPush({t:'chat',id});const same=S.currentId===id;if(!same&&editTarget)cancelEdit();hideHub();S.currentId=id;save();render();if(!same)fadeThread();closeSideMobile();focusInput()}
+function openConvo(id){navPush({t:'chat',id});const same=S.currentId===id;if(!same)inlineEdit=null;if(!same&&editTarget)cancelEdit();hideHub();S.currentId=id;save();render();if(!same)fadeThread();closeSideMobile();focusInput()}
 function newChat(){navPush({t:'new'});if(editTarget)cancelEdit();hideHub();S.currentId=null;save();render();closeSideMobile();focusInput()}
 function closeSideMobile(){$('#app').classList.remove('side-open')}
 function focusInput(){if(!mobile())$('#input').focus()}
@@ -872,26 +970,48 @@ function renderThread(){
 function msgHtml(m,last){
   if(m.role==='user'){
     const files=(m.files||[]).map(f=>`<div class="fchip">${I.file}<span>${esc(f.name)}</span></div>`).join('');
-    return `<div class="msg user" data-mid="${m.id}">${m.imgs&&m.imgs.length?`<div class="uimgs">${m.imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}${files?`<div class="fchips">${files}</div>`:''}${m.content||m.skill?`<div class="bubble">${m.skill?`<span class="tag u">/${esc(m.skill.cmd)}</span> `:''}${esc(m.content)}</div>`:''}<div class="uacts">${(()=>{const c=current(),bi=c&&branchInfo(c,m);return bi?`<span class="bnav"><button data-act="bprev" title="Previous version"${bi.pos<=1?' disabled':''}>‹</button>${bi.pos}/${bi.n}<button data-act="bnext" title="Next version"${bi.pos>=bi.n?' disabled':''}>›</button></span>`:''})()}${m.recall&&m.recall.length?`<small style="color:var(--faint);font-size:11.5px;margin-right:4px" title="${esc('Recalled from: '+m.recall.map(x=>x.title).join(', '))}">Recalled ${m.recall.length}</small>`:''}<button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="edit" title="Edit and resend">${I.pen}</button></div></div>`;
+    return `<div class="msg user" data-mid="${m.id}">${m.imgs&&m.imgs.length?`<div class="uimgs">${m.imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>`:''}${files?`<div class="fchips">${files}</div>`:''}${inlineEdit&&inlineEdit.mid===m.id?`<div class="uedit"><textarea id="ueditTa" rows="1" placeholder="Edit your message">${esc(inlineEdit.text)}</textarea><div class="uedit-b"><small>Sending makes a new version. The earlier one is kept.</small><button class="btn sm" data-act="editCancel">Cancel</button><button class="btn primary sm" data-act="editSend">Send</button></div></div>`:m.content||m.skill?`<div class="bubble">${m.skill?`<span class="tag u">/${esc(m.skill.cmd)}</span> `:''}${esc(m.content)}</div>`:''}<div class="uacts">${(()=>{const c=current(),bi=c&&branchInfo(c,m);return bi?`<span class="bnav"><button data-act="bprev" title="Previous version"${bi.pos<=1?' disabled':''}>‹</button>${bi.pos}/${bi.n}<button data-act="bnext" title="Next version"${bi.pos>=bi.n?' disabled':''}>›</button></span>`:''})()}${m.recall&&m.recall.length?`<small style="color:var(--faint);font-size:11.5px;margin-right:4px" title="${esc('Recalled from: '+m.recall.map(x=>x.title).join(', '))}">Recalled ${m.recall.length}</small>`:''}<button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="edit" title="Edit and resend">${I.pen}</button></div></div>`;
   }
   return `<div class="msg ai" data-mid="${m.id}">${aiInner(m,last)}</div>`;
 }
-const TOOL_LABEL={find_files:a=>`Found files matching <b>${esc(a.pattern||'')}</b>`,multi_edit:a=>`Edited <b>${esc(a.path||'')}</b> (${(a.edits||[]).length} changes)`,delete_file:a=>`Deleted <b>${esc(a.path||'')}</b>`,move_file:a=>`Moved <b>${esc(a.path||'')}</b> to <b>${esc(a.destination||'')}</b>`,read_document:a=>`Read <b>${esc(a.path||'')}</b>`,view_image:a=>`Looked at <b>${esc(a.path||'')}</b>`,start_command:a=>`Started <code>${esc(String(a.command||'').slice(0,70))}</code> in the background`,command_output:a=>`Checked <b>${esc(a.id||'')}</b>`,stop_command:a=>`Stopped <b>${esc(a.id||'')}</b>`,open_on_pc:a=>`Opened <b>${esc(String(a.target||'').slice(0,70))}</b> on the PC`,get_weather:a=>`Weather for <b>${esc(a.place||'')}</b>`,get_time:()=>'Checked the <b>time</b>',ask_user:a=>`Asked: <b>${esc(String(a.question||'').slice(0,90))}</b>`,update_todos:a=>{const l=a.todos||[];return `Checklist <b>${l.filter(x=>x.status==='done').length}/${l.length}</b>`},create_task:a=>`Scheduled <b>${esc(a.name||'a task')}</b>`,browser_open:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Opened <b>${esc(h)}</b> in the browser`},browser_click:a=>`Clicked item <b>${esc(a.element??'')}</b>`,browser_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,40))}</b>`,browser_scroll:a=>`Scrolled <b>${esc(a.direction||'down')}</b>`,browser_back:()=>'Went <b>back</b>',search_chats:a=>`Searched earlier chats for <b>${esc(a.query||'')}</b>`,forget:()=>'Updated <b>memory</b>',web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',generate_image:a=>`Generated image: <b>${esc((a.prompt||'').slice(0,60))}</b>`,generate_video:a=>`Generated video: <b>${esc((a.prompt||'').slice(0,60))}</b>`,run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
+const TOOL_LABEL={encode_text:a=>`${esc(String(a.kind||'').replace(/_/g,' '))}`,random:a=>'Picked at <b>random</b>',wikipedia:a=>`Looked up <b>${esc(a.topic||'')}</b> on Wikipedia`,system_info:()=>'Checked the <b>PC</b>',download_file:a=>`Downloaded <b>${esc(String(a.path||''))}</b>`,screenshot:()=>'Looked at the <b>screen</b>',pc_click:a=>a.button==='move'?`Moved the pointer to <b>${a.x},${a.y}</b>`:`${a.double?'Double-clicked':a.button==='right'?'Right-clicked':'Clicked'} at <b>${a.x},${a.y}</b>`,pc_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,50))}</b> on the PC`,pc_key:a=>`Pressed <b>${esc(a.keys||'')}</b>`,pc_scroll:a=>`Scrolled <b>${(+a.amount||0)>0?'up':'down'}</b>`,pc_file:a=>`${a.action==='write'?'Wrote':a.action==='list'?'Listed':'Read'} <b>${esc(String(a.path||'').slice(-60))}</b>`,pc_command:a=>`Ran <code>${esc(String(a.command||'').slice(0,70))}</code> on the PC`,clipboard:a=>a.action==='write'?'Copied to the <b>clipboard</b>':'Read the <b>clipboard</b>',notify:a=>`Notified: <b>${esc(String(a.title||'').slice(0,50))}</b>`,send_email:a=>`Email to <b>${esc(a.to||'')}</b>`,json_query:a=>`Queried JSON <b>${esc(a.query||'structure')}</b>`,csv_query:a=>`Queried CSV${a.path?' <b>'+esc(a.path)+'</b>':''}`,convert_text:a=>`Converted <b>${esc(String(a.kind||'').replace(/_/g,' '))}</b>`,grep:a=>`Searched for <code>${esc(String(a.pattern||'').slice(0,50))}</code>`,diff_files:a=>`Compared <b>${esc(a.path||'')}</b>${a.path_b?' and <b>'+esc(a.path_b)+'</b>':''}`,sql_query:a=>`Ran SQL on <b>${esc(a.path||'')}</b>`,convert_image:a=>`Saved <b>${esc(a.destination||'')}</b>`,set_timer:a=>`Timer for <b>${+a.minutes||0} min</b>`,save_skill:a=>`Learned a skill: <b>${esc(a.name||'')}</b>`,read_skill:a=>`Used skill <b>${esc(a.name||'')}</b>`,reflect:a=>`Reviewed its answer (<b>${+a.score||'?'}/10</b>)`,plan_step:a=>`Plan step <b>${esc(String(a.step||''))}</b> ${esc(a.status||'done')}`,find_files:a=>`Found files matching <b>${esc(a.pattern||'')}</b>`,multi_edit:a=>`Edited <b>${esc(a.path||'')}</b> (${(a.edits||[]).length} changes)`,delete_file:a=>`Deleted <b>${esc(a.path||'')}</b>`,move_file:a=>`Moved <b>${esc(a.path||'')}</b> to <b>${esc(a.destination||'')}</b>`,read_document:a=>`Read <b>${esc(a.path||'')}</b>`,view_image:a=>`Looked at <b>${esc(a.path||'')}</b>`,start_command:a=>`Started <code>${esc(String(a.command||'').slice(0,70))}</code> in the background`,command_output:a=>`Checked <b>${esc(a.id||'')}</b>`,stop_command:a=>`Stopped <b>${esc(a.id||'')}</b>`,open_on_pc:a=>`Opened <b>${esc(String(a.target||'').slice(0,70))}</b> on the PC`,get_weather:a=>`Weather for <b>${esc(a.place||'')}</b>`,get_time:()=>'Checked the <b>time</b>',ask_user:a=>`Asked: <b>${esc(String(a.question||'').slice(0,90))}</b>`,update_todos:a=>{const l=a.todos||[];return `Checklist <b>${l.filter(x=>x.status==='done').length}/${l.length}</b>`},create_task:a=>`Scheduled <b>${esc(a.name||'a task')}</b>`,browser_open:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Opened <b>${esc(h)}</b> in the browser`},browser_click:a=>`Clicked item <b>${esc(a.element??'')}</b>`,browser_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,40))}</b>`,browser_scroll:a=>`Scrolled <b>${esc(a.direction||'down')}</b>`,browser_back:()=>'Went <b>back</b>',search_chats:a=>`Searched earlier chats for <b>${esc(a.query||'')}</b>`,forget:()=>'Updated <b>memory</b>',web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',generate_image:a=>`Generated image: <b>${esc((a.prompt||'').slice(0,60))}</b>`,generate_video:a=>`Generated video: <b>${esc((a.prompt||'').slice(0,60))}</b>`,run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
 const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined'};
 function diffHtml(t){const i=t.indexOf('Diff (');if(i<0)return `<pre>${esc(t.slice(0,6000))}</pre>`;const lines=t.slice(i).split('\n');return `<pre>${esc(t.slice(0,i))}</pre><div class="diff"><div class="dh">${esc(lines[0])}</div>${lines.slice(1).filter((l,n,a)=>l||n<a.length-1).map(l=>`<div class="${l[0]==='+'?'da':l[0]==='-'?'dd':'dc'}">${esc(l)||' '}</div>`).join('')}</div>`}
 let asks=new Map();
-function askHtml(k){const a=k.args||{},waiting=k.status==='running'&&asks.has(k.id);
-  return `<div class="askq"><p>${esc(a.question||'')}</p>${waiting?`<div class="askopts">${(a.options||[]).map((o,i)=>`<button class="btn sm" data-ans="${k.id}" data-i="${i}">${esc(o)}</button>`).join('')}</div><div class="askother"><input class="inp" data-other="${k.id}" placeholder="Or type your own answer" maxlength="400"><button class="btn primary sm" data-ansother="${k.id}">Send</button></div>`:k.answer?`<div class="askans">${I.check||'✓'} ${esc(k.answer)}</div>`:''}</div>`}
+I.ask='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 16.8h.01"/></svg>';I.ok='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+// A question from the model: numbered answers while it waits, then one compact line with the answer.
+function askHtml(k){const a=k.args||{},opts=a.options||[],waiting=k.status==='running'&&asks.has(k.id);
+  if(waiting)return `<div class="askq live" data-askid="${k.id}"><div class="askh">${I.ask}<span>${esc(a.question||'')}</span></div><div class="askopts">${opts.map((o,i)=>`<button class="askopt" data-ans="${k.id}" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(o)}</span></button>`).join('')}</div><div class="askother"><input class="inp" data-other="${k.id}" placeholder="Something else…" maxlength="400"><button class="btn primary sm" data-ansother="${k.id}">Send</button></div><small class="askhint">${opts.length?`Press 1${opts.length>1?'–'+Math.min(opts.length,9):''} to choose, or type your own answer.`:'Type your answer.'}</small></div>`;
+  const ans=k.answer,none=!ans;
+  return `<div class="askq done"><div class="askh">${I.ask}<span>${esc(a.question||'')}</span></div><div class="askres${none?' none':''}">${none?(k.status==='running'?'Waiting…':'Not answered'):`${I.ok}<span>${esc(ans)}</span>`}</div></div>`}
 function renderTodos(){const el=$('#todoBar');if(!el)return;const c=current(),l=c&&c.todos||[],busy=c&&running.has(c.id);
-  if(!l.length||(!busy&&l.every(x=>x.status==='done'))){el.innerHTML='';return}
-  const dn=l.filter(x=>x.status==='done').length;
-  el.innerHTML=`<details class="todos"${el.dataset.open==='0'?'':' open'}><summary><b>Plan</b><span>${dn} of ${l.length} done</span><i style="width:${Math.round(100*dn/l.length)}%"></i></summary><ul>${l.map(x=>`<li class="${x.status}"><span></span>${esc(x.text)}</li>`).join('')}</ul></details>`;
-  el.querySelector('details').addEventListener('toggle',e=>{el.dataset.open=e.target.open?'1':'0'})}
+  if(!l.length||c.todosHidden||(!busy&&l.every(x=>x.status==='done'))){el.innerHTML='';return}
+  const dn=l.filter(x=>x.status==='done').length,left=l.length-dn,open=busy?el.dataset.open!=='0':el.dataset.open==='1';
+  // While the AI works the plan is live; when it has stopped, the plan is shown as paused with a way to go on or dismiss it.
+  el.innerHTML=`<details class="todos${busy?'':' idle'}"${open?' open':''}><summary><b>Plan</b><span>${dn} of ${l.length} done${busy?'':' · paused'}</span><span style="flex:1"></span>${busy?'':`<button class="btn sm" data-todo="go" title="Ask the AI to carry on with the remaining steps">Continue</button><button class="iconbtn" data-todo="x" title="Dismiss this plan">${I.x||'×'}</button>`}<i style="width:${Math.round(100*dn/l.length)}%"></i></summary><ul>${l.map(x=>`<li class="${x.status}"><span></span>${esc(x.text)}</li>`).join('')}</ul></details>`;
+  el.querySelector('details').addEventListener('toggle',e=>{el.dataset.open=e.target.open?'1':'0'});
+  el.querySelectorAll('[data-todo]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const c=current();if(!c)return;if(b.dataset.todo==='x'){c.todosHidden=true;save();renderTodos();return}
+    if(running.has(c.id))return;const nx=c.todos.find(x=>x.status!=='done');c.messages.push({id:uid(),role:'user',content:'Continue with the plan'+(nx?': '+nx.text:'')+'.'});c.updated=Date.now();save();renderThread();generate(c)}))}
+/* ---------- PC control state, CSV parsing, timers ---------- */
+let pcState={enabled:false,supported:false,email:{}};
+const pcOn=()=>pcState.enabled&&pcState.supported&&!info.remote&&set.tools.pc!==false;
+async function loadPc(){if(info.remote)return;try{pcState=await api('/jai/pc')}catch{}}
+S.learned=Array.isArray(S.learned)?S.learned:[];S.timers=Array.isArray(S.timers)?S.timers:[];
+function parseCSV(t){const d=(t.split('\n')[0].match(/\t/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?'\t':(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':',';const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===d){row.push(cur);cur=''}else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur=''}else if(ch!=='\r')cur+=ch}
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}return rows}
+// Only the two newest screenshots stay attached, so pictures don't fill the model's memory.
+function bumpShots(c){if(!c)return;const ks=c.messages.flatMap(m=>(m.calls||[]).filter(k=>k.img));for(const k of ks.slice(0,Math.max(0,ks.length-1)))delete k.img}
+setInterval(()=>{const now=Date.now();for(const t of [...S.timers]){if(t.at>now)continue;const c=S.convos.find(x=>x.id===t.cid);if(!c){S.timers=S.timers.filter(x=>x!==t);save();continue}if(running.has(c.id))continue;
+    if(t.every)t.at=now+t.every;else S.timers=S.timers.filter(x=>x!==t);
+    c.messages.push({id:uid(),role:'user',content:'[Timer] '+t.prompt});c.updated=now;save();if(S.currentId===c.id)renderThread();renderList();
+    api('/jai/tool',{name:'notify',args:{title:'J.AI timer',text:t.prompt.slice(0,200)}}).catch(()=>{});generate(c)}},5000);
 function toolHtml(k){
+  if(k.tool==='ask_user')return askHtml(k);
   const isEdit=(k.tool==='write_file'||k.tool==='edit_file'||k.tool==='multi_edit')&&k.result!=null,ds=isEdit&&/Diff \(\+(\d+) -(\d+)/.exec(String(k.result));
   const lab=k.server?`${k.status==='ask'?'Wants to use':'Used'} <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`);
   const ic=k.server?I.plug:k.tool==='web_search'||k.tool==='fetch_url'||k.tool==='http_request'||String(k.tool).startsWith('browser_')?I.globe:k.tool==='calculator'?I.calc:k.tool==='remember'?I.brain:k.tool==='run_python'?I.py:I.code;
-  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}${ds?` <small class="dstat"><i>+${ds[1]}</i> <u>−${ds[2]}</u></small>`:''}${k.undone?' <small class="dstat">undone</small>':''}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div>${isEdit?diffHtml(String(k.result)):`<pre>${esc(String(k.result).slice(0,6000))}</pre>`}`:''}${String(k.tool).startsWith('browser_')&&k.status!=='ask'&&!info.remote?`<div style="margin-top:8px"><button class="btn sm" data-act="bview">${I.globe}Show browser</button></div>`:''}${k.undo&&!k.undone?`<div style="margin-top:8px"><button class="btn sm" data-undo="${k.id}">${I.refresh||''}Undo this edit</button></div>`:''}</div></details>${k.tool==='ask_user'?askHtml(k):''}${k.media?`<div class="tool-b">${mediaHtml(k.media)}</div>`:''}${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button><button class="btn sm" data-always="${k.id}">Always allow</button><button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
+  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}${ds?` <small class="dstat"><i>+${ds[1]}</i> <u>−${ds[2]}</u></small>`:''}${k.undone?' <small class="dstat">undone</small>':''}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='send_email'?`To: ${k.args?.to}\nSubject: ${k.args?.subject}\n\n${k.args?.text||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div>${isEdit?diffHtml(String(k.result)):`<pre>${esc(String(k.result).slice(0,6000))}</pre>`}`:''}${String(k.tool).startsWith('browser_')&&k.status!=='ask'&&!info.remote?`<div style="margin-top:8px"><button class="btn sm" data-act="bview">${I.globe}Show browser</button></div>`:''}${k.undo&&!k.undone?`<div style="margin-top:8px"><button class="btn sm" data-undo="${k.id}">${I.refresh||''}Undo this edit</button></div>`:''}${k.img&&k.tool!=='ask_user'?`<img src="data:image/jpeg;base64,${k.img}" alt="" style="max-width:100%;border-radius:8px;border:1px solid var(--border);margin-top:8px">`:''}</div></details>${k.media?`<div class="tool-b">${mediaHtml(k.media)}</div>`:''}${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button>${NO_ALWAYS.includes(k.tool)?'':`<button class="btn sm" data-always="${k.id}">Always allow</button>`}<button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
 }
 function aiInner(m,last){
   let h='';
@@ -900,7 +1020,7 @@ function aiInner(m,last){
     const secs=m.thinkMs?` for ${Math.max(1,Math.round(m.thinkMs/1000))}s`:'';
     h+=`<details class="think" data-tid="${m.id}"${live||openThink.has(m.id)?' open':''}><summary>${live?'<span class="pulse"></span>Thinking…':'Thought'+secs}</summary><div class="md">${md(m.thinking)}</div></details>`;
   }
-  if(m.content)h+=`<div class="md body">${md(m.content)}</div>`;
+  if(m.content){mdCtx={mid:m.id,n:0,streaming:!!m.streaming};try{h+=`<div class="md body">${md(m.content)}</div>`}finally{mdCtx=null}}
   if(m.gen)h+=`<div class="uimgs" style="justify-content:flex-start;max-width:100%">${m.gen.map(u=>`<a href="${u}" download="jai-image.png" title="Download"><img src="${u}" style="height:auto;max-height:420px" alt="Generated image"></a>`).join('')}</div>`;
   (m.calls||[]).forEach(k=>h+=toolHtml(k));
   if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.progress!=null?`<em>Generating image… ${m.progress}%</em>`:m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:''}</div>`;
@@ -916,9 +1036,10 @@ function aiInner(m,last){
 const scroller=$('#scroll');
 scroller.addEventListener('scroll',()=>{stick=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<90});
 function scrollBottom(){if(!stick)return;scroller.scrollTop=scroller.scrollHeight;requestAnimationFrame(()=>{if(stick)scroller.scrollTop=scroller.scrollHeight})}
-function paintMsg(m){const el=document.querySelector(`[data-mid="${m.id}"]`);if(!el)return;const c=current();el.innerHTML=aiInner(m,!!c&&c.messages[c.messages.length-1]===m);scrollBottom()}
+function paintMsg(m){const el=document.querySelector(`[data-mid="${m.id}"]`);if(!el)return;const c=current();el.innerHTML=aiInner(m,!!c&&c.messages[c.messages.length-1]===m);scrollBottom();syncDocs(m)}
 $('#thread').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.tid)return;d.open?openThink.add(d.dataset.tid):openThink.delete(d.dataset.tid)},true);
 $('#thread').addEventListener('click',async e=>{
+  const dc=e.target.closest('.doccard');if(dc&&!e.target.closest('button')){const k=dc.dataset.doc;if(docOpen===k&&!$('#pane').hidden&&!$('#paneDoc').hidden){$('#paneClose').click();return}docDismissed.delete(k);openDoc(k);return}
   const ap=e.target.closest('[data-allow],[data-deny],[data-always]');
   if(ap){const id=ap.dataset.allow||ap.dataset.deny||ap.dataset.always;const fn=approvals.get(id);if(fn)fn(ap.dataset.deny?'deny':ap.dataset.always?'always':'once');return}
   if(e.target.closest('[data-act="bview"]')){openBrowserView();return}
@@ -932,6 +1053,7 @@ $('#thread').addEventListener('click',async e=>{
     k.undone=true;delete k.undo;k.result=String(k.result||'')+'\n(The user undid this edit. The file is back to how it was before.)';save();paintMsg(m);toast(j.text||'Restored');return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act;
+  if(act==='doccopy'||act==='docdl'){const d=docStore.get(b.closest('[data-doc]').dataset.doc);if(!d)return;if(act==='doccopy'){await copyText(d.code);flash(b)}else download(docFile(d),d.code,/^html?$/i.test(d.lang)?'text/html':'text/plain');return}
   if(act==='copycode'||act==='dlcode'||act==='preview'){
     const cb=b.closest('.code'),blk={code:cb.querySelector('pre code').textContent,lang:cb.querySelector('.lang').textContent.replace(/^code$/,'')};
     if(act==='copycode'){await copyText(blk.code);flash(b)}
@@ -948,15 +1070,27 @@ $('#thread').addEventListener('click',async e=>{
     if(k>0&&c.messages.length>k){const u=c.messages[k-1],b2=branchOff(c,k-1);c.messages.push({...u,id:uid(),bg:b2.bg,bv:b2.bv})}else c.messages.splice(k);
     generate(c)}
   if(act==='continue'&&!running.has(c.id)){c.messages.push({id:uid(),role:'user',content:'Continue exactly where you stopped.'});generate(c)}
-  if(act==='edit'&&!running.has(c.id)){
-    editTarget={cid:c.id,mid:m.id};$('#input').value=m.content;pending=[...(m.imgs||[]).map(u=>({kind:'img',url:u})),...(m.files||[]).map(f=>({kind:'file',...f}))];
-    renderAttach();renderEditBar();autosize();updateComposer();$('#input').focus();
-  }
+  if(act==='edit'){inlineEdit={mid:m.id,text:m.content||''};renderThread();const ta=$('#ueditTa');if(ta){ueditSize(ta);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);ta.scrollIntoView({block:'nearest'})}return}
+  if(act==='editCancel'){inlineEdit=null;renderThread();return}
+  if(act==='editSend'){editCommit();return}
 });
 /* ---------- branches: editing or retrying keeps the old version ---------- */
 // Versions of a turn share a group id (bg) on their user message. The active version lives in
 // c.messages; the others wait in c.alts[bg] with everything that followed them.
-let editTarget=null;
+let editTarget=null,inlineEdit=null;
+function ueditSize(ta){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,innerHeight*.5)+'px'}
+// Sending an edited message starts a new version of that turn; the old one and everything after it are kept.
+async function editCommit(){const c=current(),ta=$('#ueditTa');if(!c||!inlineEdit||!ta)return;const idx=c.messages.findIndex(x=>x.id===inlineEdit.mid),m=c.messages[idx],text=ta.value.trim();if(!m){inlineEdit=null;renderThread();return}
+  if(!text&&!(m.imgs&&m.imgs.length)&&!(m.files&&m.files.length)){toast('Type a message first');return}
+  if(text===(m.content||'').trim()&&idx===c.messages.length-2&&!running.has(c.id)&&c.messages[idx+1]&&c.messages[idx+1].content){inlineEdit=null;renderThread();return} // nothing changed
+  if(running.has(c.id)){running.get(c.id).abort();for(let i=0;i<40&&running.has(c.id);i++)await new Promise(r=>setTimeout(r,50))}
+  inlineEdit=null;const i2=c.messages.findIndex(x=>x.id===m.id);if(i2<0){renderThread();return}
+  const b2=branchOff(c,i2),um={id:uid(),role:'user',content:text,skill:m.skill,imgs:m.imgs,files:m.files,bg:b2.bg,bv:b2.bv};
+  if(set.tools.memory&&set.recall!==false&&text&&!trivial(text)){try{const got=recallSearch(text,c.id);if(got.length)um.recall=got}catch{}}
+  delete c.trim;c.messages.push(um);if(i2===0&&text)c.title=text.replace(/\s+/g,' ').slice(0,60);c.updated=Date.now();save();render();generate(c)}
+document.addEventListener('input',e=>{if(e.target.id==='ueditTa'){ueditSize(e.target);if(inlineEdit)inlineEdit.text=e.target.value}});
+document.addEventListener('keydown',e=>{if(e.target.id!=='ueditTa')return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();inlineEdit=null;renderThread();return}
+  if(e.key==='Enter'&&!e.isComposing&&((e.ctrlKey||e.metaKey)||(!e.shiftKey&&set.sendEnter&&!matchMedia('(pointer:coarse)').matches))){e.preventDefault();e.stopPropagation();editCommit()}},true);
 function branchOff(c,idx){const m=c.messages[idx];if(!m.bg){m.bg=uid();m.bv=1}c.alts=c.alts||{};(c.alts[m.bg]=c.alts[m.bg]||[]).push({msgs:c.messages.splice(idx)});
   return {bg:m.bg,bv:1+Math.max(m.bv||1,...c.alts[m.bg].map(a=>a.msgs[0].bv||1))}}
 function branchInfo(c,m){const l=(c.alts&&c.alts[m.bg])||[];if(!m.bg||!l.length)return null;const all=[m.bv||1,...l.map(a=>a.msgs[0].bv||1)].sort((a,b)=>a-b);return {pos:all.indexOf(m.bv||1)+1,n:all.length,all}}
@@ -975,21 +1109,53 @@ function speak(m,b){
   const u=new SpeechSynthesisUtterance(plain(m.content));speaking=m.id;b.classList.add('on');
   u.onend=u.onerror=()=>{if(speaking===m.id){speaking=null;b.classList.remove('on')}};speechSynthesis.speak(u);
 }
-let paneCode='',paneLang='';
+let paneCode='',paneLang='',paneName='';
 function openPreview(code,lang){
   paneCode=code;paneLang=lang;let doc=code;
   if(/^svg$/i.test(lang)||/^\s*<svg/i.test(code))doc=`<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff">${code}</body>`;
-  bvOn=false;clearTimeout(bvT);$('#paneAct').hidden=true;$('#paneBrowser').hidden=true;$('#paneFrame').hidden=false;$('#paneDl').hidden=false;
+  bvOn=false;clearTimeout(bvT);hidePanes();paneName='';$('#paneFrame').hidden=false;$('#paneDl').hidden=false;
   $('#paneFrame').srcdoc=doc;$('#pane').hidden=false;$('#paneTitle').textContent='Preview · '+(lang||'html');
 }
-$('#paneClose').addEventListener('click',()=>{$('#pane').hidden=true;$('#paneFrame').srcdoc='';bvOn=false;clearTimeout(bvT)});
-/* ---------- browser view: live picture of the page the AI is using ---------- */
-let bvOn=false,bvBusy=0,bvT=0,bvUrl='';
-function openBrowserView(){if(info.remote)return;$('#paneAct').hidden=true;$('#pane').hidden=false;$('#paneFrame').hidden=true;$('#paneBrowser').hidden=false;$('#paneDl').hidden=true;$('#paneTitle').textContent='Browser';if(!bvOn){bvOn=true;bvLoop()}}
-async function bvShot(){if(!bvOn||$('#pane').hidden)return;try{const r=await fetch('/jai/browser/shot?t='+Date.now());if(r.ok){const u=URL.createObjectURL(await r.blob()),img=$('#paneShot');img.onload=()=>{if(bvUrl)URL.revokeObjectURL(bvUrl);bvUrl=u};img.src=u;img.style.display='block';$('#paneNote').style.display='none'}
-    const st=await (await fetch('/jai/browser/state')).json();if(st.url!==undefined){$('#paneUrl').textContent=st.url||'';let h='';try{h=new URL(st.url).hostname}catch{}$('#paneTitle').textContent='Browser'+(h?' · '+h:'');if(!st.open&&!st.busy){$('#paneShot').style.display='none';$('#paneNote').style.display='';$('#paneNote').textContent='The browser is closed. It opens when the AI uses it.'}}}catch{}}
-async function bvLoop(){if(!bvOn||$('#pane').hidden){bvOn=false;return}await bvShot();bvT=setTimeout(bvLoop,bvBusy?900:document.hidden?8000:3500)}
-$('#paneDl').addEventListener('click',()=>download('preview.'+extFor(paneLang||'html'),paneCode,'text/html'));
+$('#paneClose').addEventListener('click',()=>{if(docOpen&&!$('#paneDoc').hidden)docDismissed.add(docOpen);$('#pane').hidden=true;$('#paneFrame').srcdoc='';bvOn=false;clearTimeout(bvT);document.querySelectorAll('.doccard.on').forEach(x=>x.classList.remove('on'))});
+$('#docBar').addEventListener('click',async e=>{const b=e.target.closest('[data-dm]');if(!b)return;const d=docStore.get(docOpen);if(!d)return;if(b.dataset.dm==='copy'){await copyText(d.code);flash(b);return}docMode=b.dataset.dm;renderDoc(true)});
+$('#docBody').addEventListener('scroll',()=>{const b=$('#docBody');docFollow=b.scrollHeight-b.scrollTop-b.clientHeight<60},{passive:true});
+/* ---------- browser view: a live, clickable picture of the page the AI is using ---------- */
+let bvOn=false,bvBusy=0,bvT=0,bvUrl='',bvTouch=0,bvSize='',bvShotBusy=false;
+const bvIn=(body)=>{bvTouch=Date.now();return api('/jai/browser/input',body).then(j=>{if(j&&j.error)toast(j.error);return j}).catch(()=>({}))};
+function bvFit(){const w=$('#paneShotWrap');if(!w||$('#paneBrowser').hidden)return;const W=Math.round(w.clientWidth),H=Math.round(w.clientHeight);if(W<200||H<150)return;const k=W+'x'+H;if(k===bvSize)return;bvSize=k;api('/jai/browser/input',{type:'resize',w:W,h:H}).then(()=>bvShot()).catch(()=>{})}
+function openBrowserView(){if(info.remote)return;$('#paneDoc').hidden=true;$('#paneAct').hidden=true;$('#pane').hidden=false;$('#paneFrame').hidden=true;$('#paneBrowser').hidden=false;$('#paneDl').hidden=true;$('#paneTitle').textContent='Browser';bvSize='';setTimeout(bvFit,60);if(!bvOn){bvOn=true;bvLoop()}}
+async function bvShot(){if(!bvOn||$('#pane').hidden||bvShotBusy)return;bvShotBusy=true;try{const r=await fetch('/jai/browser/shot?t='+Date.now());if(r.ok){const u=URL.createObjectURL(await r.blob()),img=$('#paneShot');img.onload=()=>{if(bvUrl)URL.revokeObjectURL(bvUrl);bvUrl=u};img.src=u;img.style.display='block';$('#paneNote').style.display='none'}
+    const st=await (await fetch('/jai/browser/state')).json();if(st.url!==undefined){const ui=$('#paneUrl');if(document.activeElement!==ui)ui.value=st.url==='about:blank'?'':st.url||'';let h='';try{h=new URL(st.url).hostname}catch{}$('#paneTitle').textContent='Browser'+(h?' · '+h:'');if(!st.open&&!st.busy){$('#paneShot').style.display='none';$('#paneNote').style.display='';$('#paneNote').textContent='Type an address above to browse here yourself. The AI opens this browser when it needs it.'}}}catch{}bvShotBusy=false}
+async function bvLoop(){if(!bvOn||$('#pane').hidden){bvOn=false;return}await bvShot();bvT=setTimeout(bvLoop,bvBusy||Date.now()-bvTouch<8000?450:document.hidden?8000:3000)}
+const bvSoon=()=>{setTimeout(bvShot,120);setTimeout(bvShot,700)};
+{const img=$('#paneShot'),wrap=$('#paneShotWrap'),pt=e=>{const r=img.getBoundingClientRect();return {x:Math.round((e.clientX-r.left)/r.width*img.naturalWidth),y:Math.round((e.clientY-r.top)/r.height*img.naturalHeight)}};
+  img.addEventListener('click',e=>{wrap.focus();bvIn({type:'click',...pt(e),shift:e.shiftKey,ctrl:e.ctrlKey}).then(bvSoon)});
+  img.addEventListener('contextmenu',e=>{e.preventDefault();bvIn({type:'click',button:'right',...pt(e)}).then(bvSoon)});
+  let mvT=0;img.addEventListener('mousemove',e=>{const n=Date.now();if(n-mvT<140)return;mvT=n;api('/jai/browser/input',{type:'move',...pt(e)}).catch(()=>{})});
+  let whT=0,whY=0,whX=0;wrap.addEventListener('wheel',e=>{if(img.style.display==='none')return;e.preventDefault();whY+=e.deltaY;whX+=e.deltaX;const n=Date.now();if(n-whT<90)return;whT=n;const p=pt(e);bvIn({type:'wheel',...p,dx:whX,dy:whY}).then(()=>setTimeout(bvShot,80));whX=whY=0},{passive:false});
+  wrap.addEventListener('keydown',e=>{if(img.style.display==='none')return;if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key!==' '){e.preventDefault();bvIn({type:'text',text:e.key}).then(()=>setTimeout(bvShot,150));return}
+    if(e.ctrlKey&&e.key.toLowerCase()==='v')return; // handled by the paste event
+    if(['Enter','Backspace','Tab','Escape','Delete','ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Home','End','PageUp','PageDown',' '].includes(e.key)||(e.ctrlKey&&e.key.length===1)){e.preventDefault();bvIn({type:'key',key:e.key,shift:e.shiftKey,ctrl:e.ctrlKey,alt:e.altKey}).then(bvSoon)}});
+  wrap.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t){e.preventDefault();bvIn({type:'text',text:t}).then(bvSoon)}});
+  $('#paneUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();let u=e.target.value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u=/^[^\s]+\.[a-z]{2,}(\/|$|:)/i.test(u)?'https://'+u:'https://duckduckgo.com/?q='+encodeURIComponent(u);e.target.blur();$('#paneNote').textContent='Loading…';bvIn({type:'nav',url:u}).then(()=>{bvSize='';bvFit();bvSoon();setTimeout(bvShot,1800)})}});
+  $('#paneNav').addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(b)bvIn({type:b.dataset.bn}).then(()=>{bvSoon();setTimeout(bvShot,1500)})});
+  new ResizeObserver(()=>{clearTimeout(bvFit.t);bvFit.t=setTimeout(bvFit,250)}).observe(wrap)}
+/* ---------- work line: what the AI is doing right now ---------- */
+const runStart=new Map();let workOpen=false;
+const plainTxt=h=>String(h).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+const ING=[[/^Searched/,'Searching'],[/^Opened/,'Opening'],[/^Read\b/,'Reading'],[/^Looked/,'Looking'],[/^Clicked/,'Clicking'],[/^Typed/,'Typing'],[/^Scrolled/,'Scrolling'],[/^Ran\b/,'Running'],[/^Wrote/,'Writing'],[/^Edited/,'Editing'],[/^Found/,'Finding'],[/^Checked/,'Checking'],[/^Calculated/,'Calculating'],[/^Deleted/,'Deleting'],[/^Moved/,'Moving'],[/^Started/,'Starting'],[/^Compared/,'Comparing'],[/^Queried/,'Querying'],[/^Converted/,'Converting'],[/^Downloaded/,'Downloading'],[/^Saved/,'Saving'],[/^Went/,'Going'],[/^Pressed/,'Pressing'],[/^Asked/,'Asking'],[/^Fetched/,'Fetching'],[/^Listed/,'Listing'],[/^Remembered/,'Remembering'],[/^Scheduled/,'Scheduling'],[/^Stopped/,'Stopping'],[/^Reviewed/,'Reviewing'],[/^Used/,'Using'],[/^Generated/,'Generating'],[/^Called/,'Calling']];
+function callLabel(k,doing){let t;try{t=plainTxt((TOOL_LABEL[k.tool]||(()=>k.fname||k.tool))(k.args||{}))}catch{t=k.fname||k.tool}if(k.server)t=`${k.server}: ${k.tool}`;if(doing)for(const [re,w] of ING)if(re.test(t)){t=t.replace(re,w);break}return t.slice(0,110)}
+function workNow(c){const turn=[];for(let i=c.messages.length-1;i>=0&&c.messages[i].role==='assistant';i--)turn.unshift(c.messages[i]);const m=turn.at(-1),calls=turn.flatMap(x=>x.calls||[]);
+  const ask=calls.find(k=>k.status==='ask'),run=calls.find(k=>k.status==='running');let text='Working';
+  if(ask)text=ask.tool==='ask_user'?'Waiting for your answer':'Waiting for your approval';else if(run)text=run.tool==='ask_user'?'Waiting for your answer':callLabel(run,true);
+  else if(m&&m.loading)text='Loading the model';else if(m&&m.content)text='Writing the answer';else if(m&&m.thinking)text='Thinking it through';else if(calls.length)text='Reading the results';else text='Thinking';
+  return {text,calls,wait:!!ask}}
+function paintWork(){const el=$('#workBar');if(!el)return;const c=current();if(!c||!running.has(c.id)||hubOpen()){if(el.innerHTML)el.innerHTML='';return}
+  if(!runStart.has(c.id))runStart.set(c.id,Date.now());const w=workNow(c),s=Math.round((Date.now()-runStart.get(c.id))/1000),tm=s<60?s+'s':Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s';
+  el.innerHTML=`<button class="workline${w.wait?' wait':''}" data-work><span class="wdots"><i></i><i></i><i></i></span><span class="wt">${esc(w.text)}</span><small>${tm}</small>${w.calls.length?`<em class="${workOpen?'op':''}">${I.fwd}</em>`:''}</button>${workOpen&&w.calls.length?`<ol class="worklist">${w.calls.map(k=>`<li class="${k.status}">${esc(callLabel(k,k.status==='running'))}${k.status==='error'?' (failed)':k.status==='denied'?' (declined)':''}</li>`).join('')}</ol>`:''}`}
+setInterval(()=>{const c=current();if(c&&running.has(c.id))paintWork();else{if($('#workBar').innerHTML)paintWork();for(const id of runStart.keys())if(!running.has(id))runStart.delete(id)}},500);
+$('#workBar').addEventListener('click',e=>{if(e.target.closest('[data-work]')){workOpen=!workOpen;paintWork()}});
+$('#paneDl').addEventListener('click',()=>{const n=paneName||'preview.'+extFor(paneLang||'html');download(n,paneCode,/\.html?$/i.test(n)?'text/html':'text/plain')});
 
 /* ================= composer ================= */
 const input=$('#input');
@@ -1163,11 +1329,49 @@ function activeToolDefs(cp,c,sub){
   if(comfy.ok&&!sub){if(comfy.checkpoints.length||comfy.gens.zimage||set.workflows.some(w=>w.kind==='image'))d.push(fn('generate_image','Create an image from a text description with the image generator on the user\'s PC. The image is shown to the user. Write a detailed visual prompt.',{prompt:{type:'string'}},['prompt']));if(comfy.gens.wan||set.workflows.some(w=>w.kind==='video'))d.push(fn('generate_video','Create a short looping video clip (use this for GIFs and animations too) from a text description (a first frame is generated, then animated) with the video generator on the user\'s PC. Takes a few minutes.',{prompt:{type:'string'}},['prompt']))}
   if(t.agents&&!sub)d.push(fn('run_subagent','Hand one self-contained part of a big task to a sub-agent that works with a fresh context and reports back. It can search the web, calculate, and read (not change) workspace files. Give it complete instructions, because it cannot see this conversation.',{task:{type:'string',description:'Full instructions for the sub-agent'}},['task']));
   if(t.mcp&&pcTools()&&!sub)for(const x of mcp.tools)d.push({type:'function',function:{name:x.fname,description:(x.description||x.name).slice(0,1024),parameters:x.inputSchema&&typeof x.inputSchema==='object'?x.inputSchema:{type:'object',properties:{}}}});
-  const RO=['write_file','edit_file','run_command','run_python','http_request','remember','browser_click','browser_type','multi_edit','delete_file','move_file','start_command','stop_command','open_on_pc','create_task'];
+  const RO=['download_file','write_file','edit_file','run_command','run_python','http_request','remember','browser_click','browser_type','multi_edit','delete_file','move_file','start_command','stop_command','open_on_pc','create_task','convert_image'];
+  // --- PC control (off until the user turns it on; never for phones or sub-agents) ---
+  if(pcOn()&&!sub){
+    if(has(cp,'vision'))d.push(fn('screenshot','Take a picture of the PC screen and see it, along with the list of open windows. Use it to check what is on screen before and after clicking or typing.',{},[]));
+    d.push(fn('pc_click','Click on the PC screen at x,y measured in the latest screenshot. button is left (default), right, middle, or move to only move the pointer. The user approves it.',{x:{type:'integer'},y:{type:'integer'},button:{type:'string',enum:['left','right','middle','move']},double:{type:'boolean'}},['x','y']));
+    d.push(fn('pc_type','Type text into whatever window is active on the PC. The user approves it.',{text:{type:'string'}},['text']));
+    d.push(fn('pc_key','Press a key or key combination on the PC, such as enter, esc, ctrl+s, alt+tab or win+r. The user approves it.',{keys:{type:'string'}},['keys']));
+    d.push(fn('pc_scroll','Scroll the mouse wheel on the PC. Positive amounts scroll up, negative down.',{amount:{type:'integer'}},['amount']));
+    d.push(fn('pc_file','Read, list or write a file anywhere on the PC by its full path (not only in the workspace). Writes are backed up and can be undone. Files that hold passwords or keys are off limits. The user approves it.',{action:{type:'string',enum:['read','list','write']},path:{type:'string',description:'Full path, e.g. C:\\Users\\name\\Documents\\notes.txt'},content:{type:'string',description:'For write'}},['action','path']));
+    d.push(fn('pc_command','Run a shell command (PowerShell on Windows) in any folder on the PC. The user approves every command.',{command:{type:'string'},path:{type:'string',description:'Folder to run it in (full path). Defaults to the home folder.'}},['command']));
+    d.push(fn('clipboard','Read the text on the PC clipboard, or put text on it.',{action:{type:'string',enum:['read','write']},text:{type:'string'}},['action']));
+    if(pcState.email&&pcState.email.hasPass)d.push(fn('send_email','Send an email from the user\'s own mail account. The user sees the whole message and approves each one.',{to:{type:'string'},subject:{type:'string'},text:{type:'string',description:'The message body, plain text'}},['to','subject','text']));
+  }
+  if(!info.remote&&!sub)d.push(fn('notify','Show a notification on the PC, for example when a long task finishes.',{title:{type:'string'},text:{type:'string'}},['title','text']));
+  // --- data helpers ---
+  d.push(fn('json_query','Read values out of JSON. Give the JSON as text, or a workspace file path. query is a path such as users[0].name, items[*].price or a.b; leave it empty to see the structure.',{json:{type:'string'},path:{type:'string',description:'Workspace file to read instead of json'},query:{type:'string'}},[]));
+  d.push(fn('csv_query','Filter, sort and summarise CSV or TSV data, given as text or a workspace file path. where is like "score > 80" or "name contains Ann"; aggregate is count, sum, avg, min or max of a column, optionally grouped.',{csv:{type:'string'},path:{type:'string'},where:{type:'string'},sort:{type:'string',description:'Column name, add " desc" for descending'},columns:{type:'array',items:{type:'string'}},aggregate:{type:'string',description:'e.g. "avg score" or "count"'},group_by:{type:'string'},limit:{type:'integer'}},[]));
+  d.push(fn('convert_text','Convert text between formats: html_to_markdown, markdown_to_html, json_to_yaml, json_to_csv, csv_to_json.',{kind:{type:'string',enum:['html_to_markdown','markdown_to_html','json_to_yaml','json_to_csv','csv_to_json']},text:{type:'string'}},['kind','text']));
+  if(wsRoot(c||current())&&pcTools()){
+    d.push(fn('grep','Search workspace files with a regular expression and see matching lines with context. Better than search_files when you need patterns.',{pattern:{type:'string'},files:{type:'string',description:'Optional file pattern such as *.js or src/**/*.ts'},context:{type:'integer',description:'Lines of context around each match, 0 to 5'},ignore_case:{type:'boolean'}},['pattern']));
+    d.push(fn('diff_files','Compare two workspace files, or one file against text, and show what differs.',{path:{type:'string'},path_b:{type:'string'},text:{type:'string',description:'Compare against this text instead of path_b'}},['path']));
+    if(info.python)d.push(fn('sql_query','Run a SQL query on a SQLite database file in the workspace and get the rows. Read-only unless write is true (which the user approves).',{path:{type:'string'},query:{type:'string'},write:{type:'boolean'}},['path','query']));
+    d.push(fn('convert_image','Resize an image in the workspace or save it as PNG or JPEG under a new name.',{path:{type:'string'},destination:{type:'string',description:'New file name ending in .png or .jpg'},width:{type:'integer'},height:{type:'integer'}},['path','destination']));
+  }
+  d.push(fn('encode_text','Encode, decode or hash text: base64_encode, base64_decode, url_encode, url_decode, sha256, md5_like_id (a random id), uppercase, lowercase, word_count.',{kind:{type:'string',enum:['base64_encode','base64_decode','url_encode','url_decode','sha256','uuid','uppercase','lowercase','word_count']},text:{type:'string'}},['kind']));
+  d.push(fn('random','Pick a random whole number between min and max, or pick one of the given choices. Use it instead of making up a "random" value.',{min:{type:'integer'},max:{type:'integer'},choices:{type:'array',items:{type:'string'}}},[]));
+  if(t.web)d.push(fn('wikipedia','Look up a topic on Wikipedia and get a short, reliable summary. Good for quick facts about people, places and things.',{topic:{type:'string'}},['topic']));
+  if(!info.remote&&!sub)d.push(fn('system_info','Get facts about this PC right now: processor load, memory, disk space, graphics card memory and the busiest programs.',{},[]));
+  if(wsRoot(c||current())&&pcTools()&&t.web)d.push(fn('download_file','Download a file from a web address into the workspace. The user approves it.',{url:{type:'string'},path:{type:'string',description:'Where to save it in the workspace'}},['url','path']));
+  // --- time, self-improvement ---
+  if(!sub){
+    d.push(fn('set_timer','Set a timer that sends a prompt into this chat after some minutes, once or repeating, while J.AI is open. Lighter than create_task. The user approves it.',{minutes:{type:'number'},prompt:{type:'string',description:'What to do or say when it fires'},repeat:{type:'boolean'}},['minutes','prompt']));
+    d.push(fn('save_skill','After finishing a task that took several steps, save what worked as a short reusable skill so you can do it faster next time. Only for methods worth reusing, not one-off facts.',{name:{type:'string',description:'Short name'},when:{type:'string',description:'When to use it, one line'},steps:{type:'string',description:'The method, as short numbered steps'}},['name','when','steps']));
+    if(S.learned.length)d.push(fn('read_skill','Read the steps of one of your saved skills, by name.',{name:{type:'string'}},['name']));
+    d.push(fn('reflect','Review your own draft answer before giving it: score it against what the user asked and list concrete fixes. Then give the improved answer.',{question:{type:'string',description:'What the user asked, in one line'},score:{type:'integer',description:'1 to 10'},problems:{type:'array',items:{type:'string'}},fixes:{type:'array',items:{type:'string'}}},['question','score','fixes']));
+    if(c&&c.todos&&c.todos.length)d.push(fn('plan_step','Mark one step of the current plan as in_progress or done, by its number (1 = first) or its text.',{step:{type:'string'},status:{type:'string',enum:['pending','in_progress','done']}},['step','status']));
+  }
   // Situational tools are only offered when the chat calls for them, so they don't use up a
   // small model's memory on every message. Once used in a chat they stay available.
   {const cc=c||current(),us=cc?cc.messages.filter(m=>m.role==='user').slice(-2).map(m=>m.content||'').join(' ').toLowerCase():'',used=new Set(cc?cc.messages.flatMap(m=>(m.calls||[]).map(k=>k.tool)):[]);
-   const GATE=[[/^browser_/,/brows|click|log ?in|sign ?(in|up)|fill (in|out)|form|navigate|screenshot|connect to|go to|open (the |my )?(site|page|website|link)|https?:\/\/|\.(com|ca|org|net|io|dev)\b/],[/^create_task$/,/schedul|remind|every (day|week|hour|morning|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|daily|weekly|hourly|recurring|each (day|week|morning)/],[/^get_weather$/,/weather|forecast|temperature|rain|snow|umbrella|sunny|degrees|wind/],[/^http_request$/,/\bapi\b|endpoint|webhook|\bpost\b|\bput\b|\bcurl\b|http request|rest\b|json|https?:\/\//]];
+   const toolN=cc?cc.messages.reduce((n,m)=>n+(m.calls||[]).length,0):0,shot=used.has('screenshot');
+   if(toolN<3){const i=d.findIndex(x=>x.function.name==='save_skill');if(i>=0&&!/learn|next time|save (this|it) as a skill|remember how/.test(us))d.splice(i,1)}
+   const GATE=[[/^encode_text$/,/base64|encode|decode|hash|sha-?256|uuid|uppercase|lowercase|word count|how many words/],[/^random$/,/random|pick (one|a)|roll|dice|coin flip|flip a coin|shuffle|choose (one|for me)/],[/^wikipedia$/,/wikipedia|who (is|was)|what (is|was|are)|when (was|did)|history of|tell me about/],[/^system_info$/,/\bcpu\b|\bram\b|memory|disk|storage|gpu|vram|slow|lag|performance|process|temperature|my (pc|computer)/],[/^download_file$/,/download|save (the|this|that) (file|image)|https?:\/\//],[/^pc_(click|type|key|scroll)$/,shot?/./:/click|type|press|screen|window|app\b|desktop|mouse|keyboard|open (the )?\w+|control (my|the) (pc|computer)/],[/^screenshot$/,/screen|see (my|the)|look at|what'?s on|window|desktop|click|app\b|control (my|the) (pc|computer)/],[/^pc_file$/,/[a-z]:\\|\/users\/|~\/|desktop|documents|downloads|folder|file|path/],[/^pc_command$/,/command|run |powershell|terminal|install|\bcmd\b|process|service/],[/^clipboard$/,/clipboard|copied|paste|copy (this|that|it)/],[/^send_email$/,/e-?mail|\bmail\b|send (it|this|that|him|her|them)/],[/^notify$/,/notif|let me know|tell me when|alert me|ping me/],[/^json_query$/,/json/],[/^csv_query$/,/csv|tsv|spreadsheet|column|rows?\b/],[/^convert_text$/,/convert|markdown|yaml|to (html|csv|json)/],[/^grep$/,/regex|grep|pattern|search|find (all|every)|where is|usages?/],[/^diff_files$/,/diff|compare|difference|changed/],[/^sql_query$/,/sql|sqlite|database|\.db\b|query/],[/^convert_image$/,/resize|image|png|jpe?g|thumbnail/],[/^set_timer$/,/timer|in \d+ ?(min|sec|hour)|remind me in|every \d+ ?(min|hour)/],[/^reflect$/,/double.?check|verify|are you sure|review your|reflect|make sure|carefully|accurate/],[/^browser_/,/brows|click|log ?in|sign ?(in|up)|fill (in|out)|form|navigate|screenshot|connect to|go to|open (the |my )?(site|page|website|link)|https?:\/\/|\.(com|ca|org|net|io|dev)\b/],[/^create_task$/,/schedul|remind|every (day|week|hour|morning|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|daily|weekly|hourly|recurring|each (day|week|morning)/],[/^get_weather$/,/weather|forecast|temperature|rain|snow|umbrella|sunny|degrees|wind/],[/^http_request$/,/\bapi\b|endpoint|webhook|\bpost\b|\bput\b|\bcurl\b|http request|rest\b|json|https?:\/\//]];
    for(let i=d.length-1;i>=0;i--){const n=d[i].function.name;for(const [re,kw] of GATE)if(re.test(n)&&!kw.test(us)&&![...used].some(u=>re.test(u))){d.splice(i,1);break}}}
   if(sub)return d.filter(x=>!RO.includes(x.function.name)&&x.function.name!=='ask_user'&&x.function.name!=='update_todos');
   if(t.plan)return d.filter(x=>!RO.includes(x.function.name)&&!mcp.byName[x.function.name]);
@@ -1204,12 +1408,51 @@ async function execTool(k,signal,c){
   if(k.server){const j=await api('/jai/mcp/call',{server:k.server,tool:k.tool,arguments:a},{signal});return j.error?{error:j.error}:{text:j.text||'(empty result)',error:j.isError?j.text:undefined}}
   switch(k.tool){
     case 'browser_open':case 'browser_click':case 'browser_type':case 'browser_scroll':case 'browser_back':{bvBusy++;if(innerWidth>1100)openBrowserView();try{const j=await api('/jai/tool',{name:k.tool,args:a},{signal});return j.error?{error:j.error}:{text:j.text}}finally{bvBusy--;bvShot()}}
+    case 'encode_text':{const t=String(a.text??'');try{switch(a.kind){case 'base64_encode':return {text:btoa(String.fromCharCode(...new TextEncoder().encode(t)))};case 'base64_decode':return {text:new TextDecoder().decode(Uint8Array.from(atob(t.trim()),ch=>ch.charCodeAt(0)))};case 'url_encode':return {text:encodeURIComponent(t)};case 'url_decode':return {text:decodeURIComponent(t)};case 'sha256':{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return {text:[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}}case 'uuid':return {text:crypto.randomUUID()};case 'uppercase':return {text:t.toUpperCase()};case 'lowercase':return {text:t.toLowerCase()};case 'word_count':return {text:`${(t.trim().match(/\S+/g)||[]).length} words, ${t.length} characters, ${t.split('\n').length} lines`}}return {error:'Unknown kind'}}catch(e){return {error:'Could not do that: '+e.message}}}
+    case 'random':{const r=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;if(Array.isArray(a.choices)&&a.choices.length)return {text:String(a.choices[Math.floor(r()*a.choices.length)])};const lo=Math.ceil(+a.min||0),hi=Math.floor(a.max==null?100:+a.max);if(hi<lo)return {error:'max must not be below min'};return {text:String(lo+Math.floor(r()*(hi-lo+1)))}}
+    case 'wikipedia':case 'system_info':case 'download_file':{const j=await api('/jai/tool',{name:k.tool,args:{...a,root:k.root||wsRoot(c)}},{signal});return j.error?{error:j.error}:{text:j.text}}
+    case 'screenshot':{bumpShots(c);const j=await api('/jai/tool',{name:'screenshot',args:{}},{signal});if(j.error)return {error:j.error};k.img=j.image;return {text:j.text}}
+    case 'pc_click':case 'pc_type':case 'pc_key':case 'pc_scroll':case 'pc_command':case 'clipboard':case 'notify':case 'send_email':case 'grep':case 'diff_files':case 'sql_query':case 'convert_image':{
+      if(k.tool==='notify'&&'Notification' in window&&Notification.permission==='granted'){try{new Notification(String(a.title||'J.AI'),{body:String(a.text||'')})}catch{}}
+      const j=await api('/jai/tool',{name:k.tool,args:{...a,root:k.root||wsRoot(c)}},{signal});return j.error?{error:j.error}:{text:j.text}}
+    case 'pc_file':{const j=await api('/jai/tool',{name:'pc_file',args:a},{signal});if(j.text){const um=/\n\[\[undo:([\w-]+)\]\]\n/.exec(j.text);if(um){k.undo=um[1];k.root=/^[a-z]:/i.test(a.path||'')?a.path.slice(0,2)+'\\':'/';j.text=j.text.replace(um[0],'\n')}}return j.error?{error:j.error}:{text:j.text}}
+    case 'json_query':{let src=a.json;if(!src&&a.path){const j=await api('/jai/tool',{name:'read_document',args:{root:k.root||wsRoot(c),path:a.path}},{signal});if(j.error)return {error:j.error};src=j.text}
+      let v;try{v=typeof src==='string'?JSON.parse(src):src}catch(e){return {error:'That is not valid JSON: '+e.message}}
+      const q=String(a.query||'').trim();if(!q){const shape=(x,dp)=>Array.isArray(x)?`array of ${x.length}`+(x.length&&dp<3?' → '+shape(x[0],dp+1):''):x&&typeof x==='object'?'{'+Object.keys(x).slice(0,25).map(kk=>dp<2?`${kk}: ${shape(x[kk],dp+1)}`:kk).join(', ')+'}':typeof x;return {text:'Structure: '+shape(v,0)}}
+      let cur=[v];for(const part of q.replace(/\[(\*|\d+)\]/g,'.$1').split('.').filter(Boolean)){const next=[];for(const x of cur){if(x==null)continue;if(part==='*'){if(Array.isArray(x))next.push(...x);else if(typeof x==='object')next.push(...Object.values(x))}else if(Array.isArray(x)&&!/^\d+$/.test(part)){for(const y of x)if(y&&typeof y==='object'&&part in y)next.push(y[part])}else if(typeof x==='object'&&part in x)next.push(x[part])}cur=next}
+      if(!cur.length)return {text:'Nothing found at '+q};const out=JSON.stringify(cur.length===1?cur[0]:cur,null,2);return {text:out.length>12000?out.slice(0,12000)+'\n…[cut]':out}}
+    case 'csv_query':{let src=a.csv;if(!src&&a.path){const j=await api('/jai/tool',{name:'read_document',args:{root:k.root||wsRoot(c),path:a.path}},{signal});if(j.error)return {error:j.error};src=j.text}
+      if(!src)return {error:'Give csv text or a path'};const rows=parseCSV(String(src));if(rows.length<2)return {error:'No data rows found'};const head=rows[0].map(h=>h.trim());let data=rows.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??''])));
+      const col=n=>head.find(h=>h.toLowerCase()===String(n||'').trim().toLowerCase()),num=x=>{const n=parseFloat(String(x).replace(/[$,%\s]/g,''));return isNaN(n)?null:n};
+      if(a.where){const m=/^\s*(.+?)\s*(>=|<=|!=|=|>|<|contains|starts with)\s*(.+?)\s*$/i.exec(a.where);if(!m||!col(m[1]))return {error:'where must look like: column > value, column = value, or column contains text. Columns: '+head.join(', ')};const cn=col(m[1]),op=m[2].toLowerCase(),val=m[3].replace(/^["']|["']$/g,''),nv=num(val);
+        data=data.filter(r=>{const x=r[cn],nx=num(x);if(op==='contains')return String(x).toLowerCase().includes(val.toLowerCase());if(op==='starts with')return String(x).toLowerCase().startsWith(val.toLowerCase());if(op==='='||op==='!='){const eq=nv!=null&&nx!=null?nx===nv:String(x).toLowerCase()===val.toLowerCase();return op==='='?eq:!eq}if(nx==null||nv==null)return false;return op==='>'?nx>nv:op==='<'?nx<nv:op==='>='?nx>=nv:nx<=nv})}
+      if(a.aggregate){const m=/^\s*(count|sum|avg|min|max)\s*(.*)$/i.exec(a.aggregate);if(!m)return {error:'aggregate must be count, sum, avg, min or max followed by a column'};const fnn=m[1].toLowerCase(),cn=col(m[2]);if(fnn!=='count'&&!cn)return {error:'Unknown column in aggregate. Columns: '+head.join(', ')};const gc=a.group_by?col(a.group_by):null;if(a.group_by&&!gc)return {error:'Unknown group_by column'};
+        const groups=new Map();for(const r of data){const g=gc?r[gc]:'all';(groups.get(g)||groups.set(g,[]).get(g)).push(r)}
+        const calc=l=>{if(fnn==='count')return l.length;const ns=l.map(r=>num(r[cn])).filter(x=>x!=null);if(!ns.length)return 'n/a';const s=ns.reduce((x,y)=>x+y,0);return +(fnn==='sum'?s:fnn==='avg'?s/ns.length:fnn==='min'?Math.min(...ns):Math.max(...ns)).toFixed(4)};
+        return {text:[...groups].map(([g,l])=>`${gc?g+': ':''}${fnn}${cn?' of '+cn:''} = ${calc(l)}`).join('\n')+`\n(${data.length} rows)`}}
+      if(a.sort){const desc=/\s+desc$/i.test(a.sort),cn=col(a.sort.replace(/\s+(desc|asc)$/i,''));if(!cn)return {error:'Unknown sort column. Columns: '+head.join(', ')};data.sort((x,y)=>{const nx=num(x[cn]),ny=num(y[cn]);const r=nx!=null&&ny!=null?nx-ny:String(x[cn]).localeCompare(String(y[cn]));return desc?-r:r})}
+      const cols=(Array.isArray(a.columns)&&a.columns.length?a.columns.map(col).filter(Boolean):head),lim=Math.min(Math.max(+a.limit||50,1),300);
+      return {text:cols.join(' | ')+'\n'+data.slice(0,lim).map(r=>cols.map(h=>r[h]).join(' | ')).join('\n')+`\n(${Math.min(lim,data.length)} of ${data.length} rows)`}}
+    case 'convert_text':{const t=String(a.text||'');try{
+      if(a.kind==='markdown_to_html')return {text:md(t)};
+      if(a.kind==='html_to_markdown'){const doc=new DOMParser().parseFromString(t,'text/html');doc.querySelectorAll('script,style,noscript').forEach(e=>e.remove());const walk=n=>{if(n.nodeType===3)return n.nodeValue.replace(/\s+/g,' ');if(n.nodeType!==1)return '';const tg=n.tagName.toLowerCase(),inner=[...n.childNodes].map(walk).join('');
+          if(/^h[1-6]$/.test(tg))return '\n\n'+'#'.repeat(+tg[1])+' '+inner.trim()+'\n\n';if(tg==='p'||tg==='div'||tg==='section'||tg==='article')return '\n\n'+inner.trim()+'\n\n';if(tg==='br')return '\n';if(tg==='strong'||tg==='b')return '**'+inner.trim()+'**';if(tg==='em'||tg==='i')return '*'+inner.trim()+'*';if(tg==='code')return '`'+inner+'`';if(tg==='pre')return '\n\n```\n'+n.textContent+'\n```\n\n';if(tg==='a')return `[${inner.trim()}](${n.getAttribute('href')||''})`;if(tg==='img')return `![${n.getAttribute('alt')||''}](${n.getAttribute('src')||''})`;if(tg==='li')return '\n- '+inner.trim();if(tg==='ul'||tg==='ol')return '\n'+inner+'\n';if(tg==='blockquote')return '\n\n> '+inner.trim()+'\n\n';if(tg==='tr')return '\n| '+[...n.children].map(x=>walk(x).trim()).join(' | ')+' |';if(tg==='td'||tg==='th')return inner;return inner};
+        return {text:walk(doc.body).replace(/\n{3,}/g,'\n\n').trim()}}
+      if(a.kind==='json_to_yaml'){const y=(v,ind)=>{const p='  '.repeat(ind);if(v===null)return 'null';if(typeof v!=='object')return typeof v==='string'&&(/^[\s]|[:#\-{}\[\],&*!|>'"%@`]|^\d|^(true|false|null|yes|no)$/i.test(v)||v==='')?JSON.stringify(v):String(v);if(Array.isArray(v))return v.length?v.map(x=>'\n'+p+'- '+(x&&typeof x==='object'?y(x,ind+1).replace(/^\n\s*/,''):y(x,ind+1))).join(''):'[]';const ks=Object.keys(v);return ks.length?ks.map(kk=>'\n'+p+(/^[\w-]+$/.test(kk)?kk:JSON.stringify(kk))+':'+(v[kk]&&typeof v[kk]==='object'&&Object.keys(v[kk]).length?y(v[kk],ind+1):' '+y(v[kk],ind+1))).join(''):'{}'};return {text:y(JSON.parse(t),0).replace(/^\n/,'')}}
+      if(a.kind==='csv_to_json'){const r=parseCSV(t),h=r[0]||[];return {text:JSON.stringify(r.slice(1).filter(x=>x.some(v=>v!=='')).map(x=>Object.fromEntries(h.map((n,i)=>[n.trim(),x[i]??'']))),null,2)}}
+      if(a.kind==='json_to_csv'){let v=JSON.parse(t);if(!Array.isArray(v))v=[v];const h=[...new Set(v.flatMap(x=>Object.keys(x||{})))],q=x=>{x=x==null?'':typeof x==='object'?JSON.stringify(x):String(x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};return {text:h.map(q).join(',')+'\n'+v.map(r=>h.map(n=>q(r[n])).join(',')).join('\n')}}
+      return {error:'Unknown kind'}}catch(e){return {error:'Could not convert: '+e.message}}}
+    case 'set_timer':{const mins=Math.max(.1,Math.min(+a.minutes||1,1440));if(!a.prompt)return {error:'prompt is required'};if(S.timers.length>=10)return {error:'10 timers are already set'};S.timers.push({id:uid(),cid:c.id,at:Date.now()+mins*60000,every:a.repeat?Math.max(mins,1)*60000:0,prompt:String(a.prompt).slice(0,1000)});save();return {text:`Timer set for ${mins>=1?Math.round(mins)+' minute'+(Math.round(mins)===1?'':'s'):Math.round(mins*60)+' seconds'}${a.repeat?', repeating':''}. It fires in this chat while J.AI is open.`}}
+    case 'save_skill':{const name=String(a.name||'').trim().slice(0,60),steps=String(a.steps||'').trim().slice(0,1500);if(!name||!steps)return {error:'name and steps are required'};const ex=S.learned.find(x=>x.name.toLowerCase()===name.toLowerCase());if(ex){ex.when=String(a.when||ex.when).slice(0,160);ex.steps=steps;ex.ts=Date.now()}else{if(S.learned.length>=30)S.learned.sort((x,y)=>(x.used||x.ts)-(y.used||y.ts)).shift();S.learned.push({name,when:String(a.when||'').slice(0,160),steps,ts:Date.now()})}save();return {text:`Saved the skill "${name}". You will see it listed in future chats.`}}
+    case 'read_skill':{const q=String(a.name||'').toLowerCase(),sk=S.learned.find(x=>x.name.toLowerCase()===q)||S.learned.find(x=>x.name.toLowerCase().includes(q));if(!sk)return {error:'No skill with that name. Saved skills: '+S.learned.map(x=>x.name).join(', ')};sk.used=Date.now();save();return {text:`${sk.name}\nWhen: ${sk.when}\n${sk.steps}`}}
+    case 'reflect':{const sc=Math.max(1,Math.min(10,+a.score||5)),fx=(Array.isArray(a.fixes)?a.fixes:[]).map(String).filter(Boolean).slice(0,8);return {text:sc>=9&&!fx.length?'Your review found nothing to fix. Give the answer.':`Self-review recorded (score ${sc}/10). Now write the final answer with these fixes applied:\n`+(fx.length?fx.map(x=>'- '+x).join('\n'):'- Raise the weakest part of the draft.')+'\nDo not mention this review; just give the improved answer.'}}
+    case 'plan_step':{const l=c&&c.todos||[];if(!l.length)return {error:'There is no plan yet. Use update_todos first.'};const q=String(a.step||'').trim(),n=/^\d+$/.test(q)?+q-1:l.findIndex(x=>x.text.toLowerCase().includes(q.toLowerCase()));if(!l[n])return {error:'No such step. Steps: '+l.map((x,i)=>`${i+1}. ${x.text}`).join('; ')};l[n].status=['pending','in_progress','done'].includes(a.status)?a.status:'done';save();renderTodos();return {text:`Step ${n+1} is now ${l[n].status}. ${l.filter(x=>x.status==='done').length} of ${l.length} done.`}}
     case 'view_image':{const j=await api('/jai/tool',{name:'view_image',args:{...a,root:k.root}},{signal});if(j.error)return {error:j.error};k.img=j.image;return {text:j.text}}
     case 'get_time':{const d=new Date(),o=-d.getTimezoneOffset();return {text:`${d.toLocaleString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})} (${Intl.DateTimeFormat().resolvedOptions().timeZone}, UTC${o>=0?'+':'-'}${String(Math.floor(Math.abs(o)/60)).padStart(2,'0')}:${String(Math.abs(o)%60).padStart(2,'0')})`}}
     case 'ask_user':{const opts=(Array.isArray(a.options)?a.options:[]).map(x=>String(x).slice(0,120)).filter(Boolean).slice(0,6);if(!a.question)return {error:'question is required'};k.args.options=opts;
       const ans=await new Promise(res=>{asks.set(k.id,res);if(signal)signal.addEventListener('abort',()=>res(null),{once:true});const m=c&&c.messages.find(x=>(x.calls||[]).includes(k));if(m)paintMsg(m)});asks.delete(k.id);
       if(ans==null)return {error:'Stopped by user'};k.answer=ans;return {text:'The user answered: '+ans}}
-    case 'update_todos':{const l=(Array.isArray(a.todos)?a.todos:[]).slice(0,30).map(x=>({text:String(x.text||'').slice(0,200),status:['pending','in_progress','done'].includes(x.status)?x.status:'pending'})).filter(x=>x.text);if(c){c.todos=l;save();renderTodos()}const dn=l.filter(x=>x.status==='done').length;return {text:`Checklist updated: ${dn} of ${l.length} done.`}}
+    case 'update_todos':{const l=(Array.isArray(a.todos)?a.todos:[]).slice(0,30).map(x=>({text:String(x.text||'').slice(0,200),status:['pending','in_progress','done'].includes(x.status)?x.status:'pending'})).filter(x=>x.text);if(c){c.todos=l;delete c.todosHidden;save();renderTodos()}const dn=l.filter(x=>x.status==='done').length;return {text:`Checklist updated: ${dn} of ${l.length} done.`}}
     case 'create_task':{const rep=['once','hourly','daily','weekdays','weekly'].includes(a.repeat)?a.repeat:'daily',task={name:String(a.name||'Task').slice(0,60),prompt:String(a.prompt||''),model:set.model,kind:rep,time:/^\d{1,2}:\d{2}$/.test(a.time||'')?a.time:'09:00',weekday:Math.max(0,Math.min(6,+a.weekday||0)),web:!!set.tools.web};
       if(!task.prompt.trim())return {error:'prompt is required'};if(rep==='once'){const t=Date.parse(String(a.date||'').replace(' ','T'));if(!t||t<Date.now())return {error:'For a one-off task, give date as a future YYYY-MM-DD HH:MM'};task.at=Math.floor(t/1000)}
       const j=await api('/jai/tasks',{action:'save',task});if(j.error)return {error:j.error};try{loadTasks()}catch{}return {text:`Scheduled "${task.name}" (${rep}${rep==='once'?' on '+a.date:rep==='hourly'?'':' at '+task.time}). It is listed under Scheduled.`}}
@@ -1228,7 +1471,8 @@ async function execTool(k,signal,c){
   }
   return {error:'Unknown tool '+k.tool};
 }
-function needsApproval(k){if(S.allow[k.fname])return false;return !!k.server||['run_python','http_request','write_file','edit_file','run_command','browser_type','multi_edit','delete_file','move_file','start_command','open_on_pc','create_task'].includes(k.tool)||set.askAll}
+const NO_ALWAYS=['pc_command','send_email','pc_type','pc_file'];
+function needsApproval(k){if(S.allow[k.fname]&&!NO_ALWAYS.includes(k.tool))return false;return !!k.server||['run_python','http_request','write_file','edit_file','run_command','browser_type','multi_edit','delete_file','move_file','start_command','open_on_pc','create_task','screenshot','pc_click','pc_type','pc_key','pc_scroll','pc_file','pc_command','clipboard','send_email','set_timer','download_file'].includes(k.tool)||(k.tool==='sql_query'&&k.args&&k.args.write)||set.askAll}
 async function runCalls(c,m){
   const ctrl=new AbortController();running.set(c.id,ctrl);updateComposer();renderList();
   for(const k of m.calls){
@@ -1255,24 +1499,50 @@ async function runCalls(c,m){
 const queues=new Map(),forceNext=new Set(),lastCtx={};let memT=0;
 // Memory pass: after a reply, when nothing else is running, quietly check the user's new
 // messages for lasting facts worth keeping. Skips turns with no personal statements.
-function scheduleMemory(c){if(!set.tools.memory||!set.autoMemory)return;clearTimeout(memT);memT=setTimeout(()=>memoryPass(c).catch(()=>{}),3500)}
+function scheduleMemory(c){if(!set.tools.memory||!set.autoMemory)return;clearTimeout(memT);memT=setTimeout(()=>memoryPass(c).catch(()=>{}),2500)}
 async function memoryPass(c){
   if(running.size||!S.convos.includes(c)||(queues.get(c.id)||[]).length){if(running.size)scheduleMemory(c);return}
   const us=c.messages.filter(m=>m.role==='user'&&m.content),from=c.memAt||0;if(us.length<=from)return;
-  const text=us.slice(from).map(m=>m.content).join('\n').slice(-3000);c.memAt=us.length;persist();
-  if(text.length<15||!/\b(i|i'm|im|i've|my|me|mine|we|our|remember|prefer|always|never)\b/i.test(text))return;
+  // Read the new part of the chat: what the user said and, briefly, what was answered, so project
+  // details and decisions are learned too, not only sentences that start with "I".
+  const firstNew=c.messages.indexOf(us[from]),part=c.messages.slice(firstNew).filter(m=>m.content&&(m.role==='user'||m.role==='assistant')&&!/^\[Timer\]/.test(m.content));
+  const text=part.map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.content.replace(/```[\s\S]*?```/g,'[code]').slice(0,m.role==='user'?900:350)).join('\n').slice(-4200),userText=us.slice(from).map(m=>m.content).join(' ');
+  c.memAt=us.length;persist();
+  if(userText.length<25||trivial(userText))return;
   const model=[...c.messages].reverse().find(m=>m.model)?.model||set.model;if(!model||isImg(model,caps[model]))return;
-  const body={model,stream:false,keep_alive:keepAlive(),format:{type:'object',properties:{facts:{type:'array',items:{type:'string'}}},required:['facts']},options:{temperature:0,num_predict:220,num_ctx:pickCtx(model)},
-    messages:[{role:'system',content:'You keep a short memory of lasting facts about a user. Read the user messages and list only durable facts or standing preferences about the user that will still matter in future conversations: name, job, tools they use, tastes, how they want answers written, and each project, product, site or app of theirs with what it is (for example "Their project Foo is a recipe website built with React"). Ignore one-off requests, questions, temporary situations, and anything sensitive (passwords, keys, health, money, addresses). Never repeat a fact already in memory. Write each fact as one short sentence about "the user". Reply as JSON: {"facts": []} with at most 3 new facts, or an empty list if there are none.\n\nAlready in memory:\n'+(S.memory.map(m=>'- '+m.text).join('\n')||'(nothing yet)')},{role:'user',content:'User messages:\n'+text}]};
+  const wantSum=us.length>=3&&(!c.sumAt||us.length-c.sumAt>=4);
+  const body={model,stream:false,keep_alive:keepAlive(),format:{type:'object',properties:{facts:{type:'array',items:{type:'string'}},updates:{type:'array',items:{type:'object',properties:{old:{type:'string'},new:{type:'string'}},required:['old','new']}},summary:{type:'string'}},required:['facts']},options:{temperature:0,num_predict:380,num_ctx:pickCtx(model)},
+    messages:[{role:'system',content:`You keep the long-term memory of an assistant. Read the newest part of a conversation and decide what is worth remembering in future, separate conversations.
+
+Save things like:
+- who the user is: name, job, skills, location, devices and tools they use
+- each project, product, site, app or game of theirs: what it is, its name, address, tech stack, folder, and rules they set for it
+- decisions that were made and how the user wants things done (style, format, steps to follow, things to avoid)
+- corrections: when the user said an answer was wrong or asked for something different, save the preference behind it
+- ongoing goals and what they are working on now
+
+Do not save: one-off questions, small talk, temporary details, anything in memory already, or secrets (passwords, keys, card numbers, health, home address).
+
+Reply as JSON:
+{"facts": ["up to 5 new facts, each one short sentence that makes sense on its own, written about \"the user\""], "updates": [{"old": "a fact from memory that is now wrong or outdated, copied exactly", "new": "the corrected fact"}]${wantSum?', "summary": "one or two sentences saying what this conversation is about and what was decided"':''}}
+Use empty lists when there is nothing worth saving. Most ordinary exchanges have nothing.
+
+Already in memory:
+${S.memory.map(m=>'- '+m.text).join('\n')||'(nothing yet)'}`},{role:'user',content:'Newest part of the conversation:\n'+text}]};
   if(has(caps[model],'thinking'))body.think=false;
-  const j=await api('/api/chat',body);let facts;try{facts=JSON.parse(j.message.content).facts}catch{return}
-  if(!Array.isArray(facts))return;const added=[];
-  for(const f of facts.slice(0,3)){const t=String(f||'').trim().slice(0,160);if(t.length<6||S.memory.length>=200)continue;const k=t.toLowerCase().replace(/[^a-z0-9 ]/g,'');if(S.memory.some(m=>{const o=m.text.toLowerCase().replace(/[^a-z0-9 ]/g,'');return o===k||o.includes(k)||k.includes(o)}))continue;S.memory.push({id:uid(),text:t,ts:Date.now(),auto:true});added.push(t)}
-  if(added.length){save();toast('Remembered: '+added.join(' · ').slice(0,140));if(setTab==='memory'&&$('#settings').open)renderSettings()}
+  let out;try{const j=await api('/api/chat',body);out=JSON.parse(String(j.message.content).replace(/^```(?:json)?\s*|\s*```$/g,''))}catch{c.memAt=from;return}
+  const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(),added=[];
+  for(const u of Array.isArray(out.updates)?out.updates.slice(0,3):[]){const o=norm(u&&u.old),nw=String(u&&u.new||'').trim().slice(0,200);if(!o||nw.length<6)continue;const ot=new Set(rTok(u.old));let best=null,bs=0;for(const m of S.memory){if(norm(m.text)===o){best=m;bs=1;break}const mt=rTok(m.text),sc=mt.length?mt.filter(w=>ot.has(w)).length/Math.max(mt.length,ot.size):0;if(sc>bs){bs=sc;best=m}}
+    if(best&&bs>=.6&&norm(best.text)!==norm(nw)){best.text=nw;best.ts=Date.now();added.push(nw)}}
+  for(const f of Array.isArray(out.facts)?out.facts.slice(0,5):[]){const t=String(f||'').trim().slice(0,200);if(t.length<8||S.memory.length>=200)continue;const k=norm(t),kt=new Set(rTok(t));
+    if(S.memory.some(m=>{const o=norm(m.text);if(o===k||o.includes(k)||k.includes(o))return true;const mt=rTok(m.text);return mt.length>2&&kt.size>2&&mt.filter(w=>kt.has(w)).length/Math.min(mt.length,kt.size)>=.85}))continue;
+    S.memory.push({id:uid(),text:t,ts:Date.now(),auto:true});added.push(t)}
+  if(wantSum&&typeof out.summary==='string'&&out.summary.trim().length>15){c.summary=out.summary.trim().slice(0,400);c.sumAt=us.length}
+  if(added.length||c.summary){save();if(added.length)toast('Remembered: '+added.join(' · ').slice(0,160));if(setTab==='memory'&&$('#settings').open)renderSettings()}
 }
 function drainQueue(c,m){const q=queues.get(c.id);if(!q||!q.length||running.has(c.id)||!S.convos.includes(c))return;if(m&&(m.error||m.stopped&&!forceNext.has(c.id))){forceNext.delete(c.id);updateComposer();return}forceNext.delete(c.id);c.messages.push(q.shift());generate(c)}
-function renderQueue(){renderTodos();paintActBtn();const c=current(),q=c&&queues.get(c.id)||[],busy=c&&running.has(c.id);
-  $('#queue').innerHTML=q.map((x,i)=>`<div class="qi"><small>${busy?'Queued':'Waiting'}</small><span>${esc(x.content||(x.imgs?'Image':x.files?x.files[0].name:''))}</span><button class="btn sm" data-qnow="${i}" title="${busy?'Stop the current reply and send this now':'Send this message'}">Send now</button><button class="iconbtn" data-qedit="${i}" title="Edit">${I.pen}</button><button class="iconbtn" data-qrm="${i}" title="Remove">${I.x}</button></div>`).join('')}
+function renderQueue(){renderTodos();paintActBtn();paintWork();const c=current(),q=c&&queues.get(c.id)||[],busy=c&&running.has(c.id);
+  $('#queue').innerHTML=q.map((x,i)=>`<div class="qi"><small>${busy?'Queued':'Waiting'}</small><span>${esc(x.content||(x.imgs?'Image':x.files?x.files[0].name:''))}</span><button class="btn sm" data-qnow="${i}" title="${busy?'Stop the current reply and send this now (Ctrl+Enter)':'Send this message (Ctrl+Enter)'}">Send now</button><button class="iconbtn" data-qedit="${i}" title="Edit">${I.pen}</button><button class="iconbtn" data-qrm="${i}" title="Remove">${I.x}</button></div>`).join('')}
 $('#queue').addEventListener('click',e=>{const b=e.target.closest('[data-qnow],[data-qrm],[data-qedit]');const c=current();if(!b||!c)return;const q=queues.get(c.id)||[];
   if(b.dataset.qrm!==undefined)q.splice(+b.dataset.qrm,1);
   if(b.dataset.qedit!==undefined){const x=q.splice(+b.dataset.qedit,1)[0];input.value=(x.skill?'/'+x.skill.cmd+' ':'')+(x.content||'');pending=[...(x.imgs||[]).map(u=>({kind:'img',url:u})),...(x.files||[]).map(f=>({kind:'file',...f}))];renderAttach();autosize();input.focus()}
@@ -1308,6 +1578,7 @@ const keepAlive=()=>set.keepAlive==='-1'?-1:set.keepAlive;
 function systemPrompt(toolDefs,c){
   const p=[],now=new Date();
   p.push(`You are J.AI, a capable, honest AI assistant running locally and privately on the user's own computer. Today is ${now.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}.`);
+  if(S.learned.length&&toolDefs.length)p.push('Skills you saved from earlier tasks (call read_skill for the steps when one fits):\n'+S.learned.slice(-15).map(x=>`- ${x.name}: ${x.when}`).join('\n'));
   p.push('Work carefully: for anything hard, reason it through step by step before you answer, and check maths, code and facts before stating them. Answer the question that was asked, lead with the answer, and say plainly when you are not sure instead of guessing. If a request could mean two different things, ask one short question first.');
   p.push('Use Markdown when it helps: headings for long answers, lists, tables, and fenced code blocks with a language. Keep replies to greetings and simple questions short and natural.');
   if(set.name)p.push(`The user's name is ${set.name}.`);
@@ -1319,6 +1590,8 @@ function systemPrompt(toolDefs,c){
     const n=toolDefs.map(t=>t.function.name);
     let g='You can call tools. Only call one when it clearly helps; answer directly otherwise.';
     if(n.includes('web_search'))g+=' For anything current, time-sensitive, or that you are not sure about, use web_search, then fetch_url on the best 1-3 results, and cite the source links in your answer.';
+    if(n.includes('screenshot'))g+=' You can see and control this PC: take a screenshot first, act with pc_click, pc_type or pc_key, then take another screenshot to check. Coordinates are measured in the latest screenshot. Never type passwords or payment details.';
+    if(n.includes('save_skill'))g+=' When you finish a multi-step task and found a method worth reusing, save it with save_skill.';
     if(n.includes('ask_user'))g+=' When you would offer the user a few choices to pick from, call ask_user with those options instead of writing them as a list, and wait for the answer. Do not use it for things you can decide or find out yourself.';
     if(n.includes('update_todos'))g+=' For a task with 3 or more steps, keep a checklist with update_todos and update it as you finish each step.';
     if(n.includes('multi_edit'))g+=' To change several places in one file, use multi_edit in one call. Use find_files to locate files by name and search_files to find text.';
@@ -1328,11 +1601,11 @@ function systemPrompt(toolDefs,c){
     if(n.includes('calculator'))g+=' Use calculator or run_javascript for exact arithmetic instead of guessing.';
     if(n.includes('run_subagent'))g+=' For big jobs with independent parts (several topics to research, several areas of a codebase to explore), give each part to run_subagent and combine the reports.';
     if(set.tools.plan)g+=' PLAN MODE is on: change nothing. Investigate with your read-only tools, then present a numbered step-by-step plan and stop so the user can approve it.';
-    if(n.includes('remember'))g+=' When the user tells you a lasting fact or preference about themselves or their projects, save it with remember; when a saved fact turns out wrong or they ask you to forget it, use forget.';
+    if(n.includes('remember'))g+=' When the user tells you a lasting fact or preference about themselves or their projects, save it with remember right away, without being asked (their name, a project and what it is, how they like things done, a decision you reached together); when a saved fact turns out wrong or they ask you to forget it, use forget.';
     if(n.includes('search_chats'))g+=' If the user mentions a name you do not recognise (a project, product, site or person), it is probably theirs: check what you remember and use search_chats before treating it as a public service or asking what it is.';
     p.push(g);
   }
-  p.push('When asked to make a web page, app, game, chart or interactive demo, reply with one complete self-contained HTML file in a single ```html code block (inline CSS and JavaScript, no external files) so it can be previewed.');
+  p.push('When asked to make a web page, app, game, chart or interactive demo, reply with one complete self-contained HTML file in a single ```html code block (inline CSS and JavaScript, no external files) so it can be previewed. For a script, program file, document, note, letter or any longer writing the user will keep, put it in one fenced block with its language (```markdown for documents and notes) and a title after the language, like ```python title="scrape_packs.py" or ```markdown title="Launch plan". It opens in a panel beside the chat, so keep the text around it short.');
   const pr=projectOf(c);
   if(pr){let t=`You are working inside the user's project "${pr.name}".`;if(pr.desc)t+=' '+pr.desc;if((pr.instructions||'').trim())t+='\n\nProject instructions:\n'+pr.instructions.trim();
     if(pr.files&&pr.files.length){let room=120000;t+='\n\nProject knowledge files:';for(const f of pr.files){const x=f.text.slice(0,room);room-=x.length;t+=`\n<file name="${f.name}">\n${x}\n</file>`;if(room<=0)break}}p.push(t)}
@@ -1348,10 +1621,11 @@ const STOPW=new Set('the and for that this with from have what when where which 
 const rTok=s=>(String(s).toLowerCase().match(/[a-z0-9][a-z0-9_.'-]{2,}/g)||[]).map(w=>w.replace(/[.'-]+$/,'')).filter(w=>w.length>2&&!STOPW.has(w));
 let rIdx=null,rKey='';
 function recallIndex(){
-  const key=S.convos.length+':'+S.convos.reduce((n,c)=>Math.max(n,c.updated||0),0)+':'+S.memory.length;if(rIdx&&rKey===key)return rIdx;
+  const key=S.convos.length+':'+S.convos.reduce((n,c)=>Math.max(n,c.updated||0),0)+':'+S.memory.length+':'+S.convos.filter(c=>c.summary).length;if(rIdx&&rKey===key)return rIdx;
   const docs=[];
   for(const c of S.convos){const ms=c.messages||[];for(let i=0;i<ms.length;i++){const u=ms[i];if(u.role!=='user'||!u.content)continue;let a='';for(let j=i+1;j<ms.length&&ms[j].role!=='user';j++)if(ms[j].content)a+=(a?' ':'')+ms[j].content;
     const text=u.content.slice(0,500)+(a?'\n'+a.slice(0,700):'');docs.push({cid:c.id,title:c.title||'Chat',ts:c.updated||0,user:u.content.slice(0,300),reply:a.replace(/```[\s\S]*?```/g,'[code]').slice(0,420),terms:new Set(rTok(text))})}}
+  for(const c of S.convos)if(c.summary)docs.push({cid:c.id,title:c.title||'Chat',ts:c.updated||0,user:'Summary of that chat: '+c.summary,reply:'',terms:new Set(rTok(c.summary+' '+(c.title||'')))});
   for(const m of S.memory)docs.push({cid:'memory',title:'Memory',ts:m.ts||0,user:m.text,reply:'',terms:new Set(rTok(m.text))});
   const df=new Map();for(const d of docs)for(const t of d.terms)df.set(t,(df.get(t)||0)+1);
   rKey=key;return rIdx={docs,df}}
@@ -1415,7 +1689,7 @@ function buildMsgs(c,upto,toolDefs,fit){
     if(!x.content&&!calls.length)continue;
     const o={role:'assistant',content:x.content||''};
     if(calls.length&&!toolDefs.length){o.content+=calls.map(k=>`\n[${k.fname}: ${String(k.result??'done').slice(0,1500)}]`).join('');msgs.push(o)}
-    else if(calls.length){o.tool_calls=calls.map(k=>({function:{name:k.fname,arguments:k.args||{}}}));msgs.push(o);for(const k of calls){const tm={role:'tool',tool_name:k.fname,content:String(k.result??'No result.')};if(k.img)tm.images=[k.img];msgs.push(tm)}}
+    else if(calls.length){o.tool_calls=calls.map(k=>({function:{name:k.fname,arguments:k.args||{}}}));msgs.push(o);for(const k of calls)msgs.push({role:'tool',tool_name:k.fname,content:String(k.result??'No result.')});const pics=calls.filter(k=>k.img);if(pics.length)msgs.push({role:'user',content:`(Picture from ${pics.map(k=>k.fname).join(', ')}, attached for you to look at. This is tool output, not a new request.)`,images:pics.map(k=>k.img)})}
     else msgs.push(o);
   }
   return msgs;
@@ -1503,6 +1777,7 @@ async function generate(c,depth=0,flags={}){
   if(!set.numCtx||set.numCtx==='auto'){const sys=body.messages[0].content.length/3.2,est=(msgChars(body.messages)+(toolDefs.length?JSON.stringify(toolDefs).length:0))/3.3+700,cap=ctxMax(model);while(body.options.num_ctx<65536&&sys>body.options.num_ctx*.55)body.options.num_ctx*=2;while(body.options.num_ctx<cap&&est>body.options.num_ctx*.8)body.options.num_ctx*=2;if(wsRoot(c)&&body.options.num_ctx<16384)body.options.num_ctx=16384}
   body.options.num_ctx=pickCtx(model,body.options.num_ctx);lastCtx[model]=body.options.num_ctx;
   body.messages=fitMsgs(c,m,toolDefs,body.options.num_ctx);
+  if(flags.contNow){flags={...flags,contNow:false};body.messages.push({role:'system',content:'You said what you would do next but did not do it. Do that step now by calling the right tool. Do not announce it again. When every step of the plan is finished, give the final answer.'})}
   if(flags.empty){body.messages.push({role:'system',content:'Now write your reply to the user, based on the conversation and any tool results above. Do not leave the reply empty.'});body.options.temperature=Math.max(body.options.temperature||0,.7)}
   if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
   let tFirst=0,lastPaint=0,timer=0,retry=null;const t0=performance.now();
@@ -1549,6 +1824,11 @@ async function generate(c,depth=0,flags={}){
   // Retry quietly: first without thinking and with a nudge, then also without tools.
   if(!m.content.trim()&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.empty||0)<2&&S.convos.includes(c)){
     c.messages.splice(c.messages.indexOf(m),1);const n=(flags.empty||0)+1;return generate(c,depth,{...flags,empty:n,noThink:true,noTools:n>=2||!!flags.noTools})}
+  // The model announced its next step ("Let me extract…") and ended its turn with work still open: nudge it on.
+  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.cont||0)<3&&toolDefs.length&&S.convos.includes(c)&&!running.has(c.id)){
+    const tail=m.content.trim().slice(-260),open=(c.todos||[]).some(x=>x.status!=='done'),hadTools=c.messages.slice(-6).some(x=>x.role==='assistant'&&x.calls&&x.calls.length);
+    if((open||hadTools)&&/\b(let me|i'?ll|i will|i am going to|i'm going to|next,? i|now i|now let'?s|going to|proceeding to|starting with)\b[^.?!]{0,160}[.:…]?\s*$/i.test(tail)&&!/\?\s*$/.test(tail)){
+      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,cont:(flags.cont||0)+1,contNow:true})}}
   if(!m.content.trim()&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length))m.error=m.thinking?'The model only thought and wrote no answer. Try again, turn off Think, or switch models.':'The model returned an empty reply. Try again, or switch models.';
   c.updated=Date.now();save();
   if(S.currentId===c.id)paintMsg(m);
@@ -1757,6 +2037,7 @@ function hideHub(){if(!hubOpen())return;$('#hubPage').hidden=true;$('main').clas
 /* ---------- top bar: history, title menu, activity panel ---------- */
 const SV=(d,x='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${x}>${d}</svg>`;
 I.back=SV('<path d="m15 18-6-6 6-6"/>');I.fwd=SV('<path d="m9 18 6-6-6-6"/>');I.list=SV('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>');I.grid=SV('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>');I.down=SV('<path d="m6 9 6 6 6-6"/>');
+document.querySelectorAll('#paneNav [data-bn]').forEach(b=>{b.innerHTML=b.dataset.bn==='back'?I.back:b.dataset.bn==='forward'?I.fwd:SV('<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>')});
 document.querySelectorAll('header [data-i]').forEach(b=>{if(['back','fwd','down','list'].includes(b.dataset.i))b.innerHTML=I[b.dataset.i]});
 let navHist=[],navPos=-1,navBusy=false;
 function navPush(e){if(navBusy)return;const cur=navHist[navPos];if(cur&&cur.t===e.t&&cur.id===e.id)return;navHist=navHist.slice(0,navPos+1);navHist.push(e);if(navHist.length>60)navHist.shift();navPos=navHist.length-1;navPaint()}
@@ -1800,11 +2081,12 @@ async function renderActivity(){const c=current();actOuts=chatOutputs(c);const K
     if(c.todos&&c.todos.length)h+=`<div class="acth">Plan</div>`+c.todos.map(x=>`<div class="actrow st"><i class="td ${x.status}"></i><span>${esc(x.text)}</span></div>`).join('')}
   if(!info.remote){try{const j=await api('/jai/tool',{name:'list_commands',args:{}});const l=(j.list||[]).filter(x=>!x.done);if(l.length)h+=`<div class="acth">Running in the background</div>`+l.map(x=>`<div class="actrow st">${I.code}<span><code>${esc(x.command.slice(0,60))}</code></span><button class="btn sm" data-bgstop="${x.id}">Stop</button></div>`).join('')}catch{}}
   $('#paneAct').innerHTML=h}
-function openActivity(){bvOn=false;clearTimeout(bvT);$('#pane').hidden=false;$('#paneFrame').hidden=true;$('#paneBrowser').hidden=true;$('#paneAct').hidden=false;$('#paneDl').hidden=true;$('#paneTitle').textContent='Activity';renderActivity()}
+function openActivity(){bvOn=false;clearTimeout(bvT);$('#paneDoc').hidden=true;$('#pane').hidden=false;$('#paneFrame').hidden=true;$('#paneBrowser').hidden=true;$('#paneAct').hidden=false;$('#paneDl').hidden=true;$('#paneTitle').textContent='Activity';renderActivity()}
 $('#actBtn').addEventListener('click',()=>{if(!$('#pane').hidden&&!$('#paneAct').hidden){$('#paneClose').click();return}openActivity()});
 $('#paneAct').addEventListener('click',async e=>{const st=e.target.closest('[data-bgstop]');if(st){await api('/jai/tool',{name:'stop_command',args:{id:st.dataset.bgstop}});renderActivity();return}
   const b=e.target.closest('[data-ao]');if(!b)return;const o=actOuts[+b.dataset.ao];if(!o)return;
   if(o.kind==='page'){openPreview(o.code,o.lang);return}
+  if(o.kind==='code'){openDocRaw(o.code,o.lang);return}
   const el=document.querySelector(`[data-mid="${o.mid}"]`);if(el){if(innerWidth<=1100)$('#paneClose').click();el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('in');void el.offsetWidth;el.classList.add('in')}});
 $('#hubClose').addEventListener('click',hideHub);
 $('#hubBody').addEventListener('change',e=>{if(e.target.id==='artSortSel'){artSort=e.target.value;renderHub()}});
@@ -1893,7 +2175,7 @@ $('#hubBody').addEventListener('click',async e=>{
   if(a==='artView'){set.artView=set.artView==='list'?'grid':'list';save();renderHub();return}
   if(a==='artOpen'||a==='artChat'||a==='artDl'){e.stopPropagation();const x=hubArts[+id];if(!x)return;
     if(a==='artDl'){if(x.kind==='image'||x.kind==='video'){const l=document.createElement('a');l.href=x.url;l.download=x.kind==='video'?'jai-video.mp4':'jai-image.png';l.click()}else download('artifact.'+extFor(x.lang||'html'),x.code);return}
-    hideHub();if(a==='artOpen'&&x.kind==='page')openPreview(x.code,x.lang);else openConvo(x.cid)}
+    hideHub();if(a==='artOpen'&&x.kind==='page')openPreview(x.code,x.lang);else if(a==='artOpen'&&x.kind==='code'){openConvo(x.cid);openDocRaw(x.code,x.lang)}else openConvo(x.cid)}
   if(a==='skillNew'){hubDraft={_t:'skill',name:'',cmd:'',desc:'',prompt:''};renderHub()}
   if(a==='skillSave'){const cmd=d.cmd.toLowerCase().replace(/[^a-z0-9-]/g,'');if(!d.name.trim()||!cmd||!d.prompt.trim()){toast('A skill needs a name, a command and instructions');return}if(allSkills().some(x=>x.cmd===cmd)){toast(`/${cmd} is already used`);return}const k={id:'c_'+uid(),cmd,name:d.name.trim(),desc:d.desc.trim()||'Custom skill',prompt:d.prompt.trim()};set.skills.custom.push(k);set.skills.installed.push(k.id);hubDraft=null;save();renderHub()}
   if(a==='skillToggle'){const i=set.skills.installed.indexOf(id);if(i>=0)set.skills.installed.splice(i,1);else set.skills.installed.push(id);save();renderHub()}
@@ -2101,7 +2383,9 @@ function renderSettings(){
     h=`<h3>Built-in tools</h3><p class="desc">Tools let models search, calculate and act. They need a model with tool support${cp?` (${esc(shortName(set.model))}: ${has(cp,'tools')?'supported':'not supported'})`:''}.</p>
     <div class="srow"><div class="sl"><b>Web search & reading</b><small>Searches DuckDuckGo (Bing as backup) and reads pages. No account needed.</small></div>${sw('tools.web',set.tools.web)}</div>
     <div class="srow"><div class="sl"><b>Code & math</b><small>Exact calculator and a JavaScript sandbox with no access to your files</small></div>${sw('tools.code',set.tools.code)}</div>
-    <div class="srow"><div class="sl"><b>Browser</b><small>${info.browser?'Lets models open pages in a real browser, click and fill in forms. It is a separate, private browser with none of your sign-ins, and it shows what it is doing in a panel on the right. Asks before typing into a page.':'Needs Microsoft Edge or Google Chrome on this PC.'}</small></div>${sw('tools.browser',set.tools.browser!==false&&!!info.browser,!info.browser)}</div>
+    ${info.remote?'':`<div class="srow"><div class="sl"><b>PC control</b><small>${pcState.supported?'Lets models see your screen, click, type, press keys, read and write files anywhere, run commands in any folder and use the clipboard. Every action asks you first, files that hold passwords or keys stay off limits, and it never works from a phone. Leave it off unless you need it.':'Works on Windows only.'}</small></div>${sw('pcEnabled',pcState.enabled&&pcState.supported,!pcState.supported)}</div>
+    <div class="srow" style="flex-wrap:wrap"><div class="sl"><b>Email</b><small>Lets models send email from your account when PC control is on. You approve each message. Use an app password from your mail provider, not your normal password. ${pcState.email&&pcState.email.hasPass?'A password is saved.':''}</small></div><button class="btn sm" data-act="emailSetup">${pcState.email&&pcState.email.host?'Change':'Set up'}</button></div>`}
+    <div class="srow"><div class="sl"><b>Browser</b><small>${info.browser?'Lets models open pages in a real browser, click and fill in forms. It runs '+(info.browserApp||'Chrome')+' in the background with its own private profile (none of your sign-ins), and shows the page in a panel on the right, where you can click, type and browse too. Asks before the model types into a page.':'Needs Microsoft Edge or Google Chrome on this PC.'}</small></div>${sw('tools.browser',set.tools.browser!==false&&!!info.browser,!info.browser)}</div>
     <div class="srow"><div class="sl"><b>Web requests</b><small>Lets models call web APIs and webhooks (GET, POST and more). Asks before every request. Can't reach this PC's own local services.</small></div>${sw('tools.http',set.tools.http)}</div>
     <div class="srow"><div class="sl"><b>Memory</b><small>Lets J.AI save facts about you and use them in future chats</small></div>${sw('tools.memory',set.tools.memory)}</div>
     <div class="srow"><div class="sl"><b>Run Python</b><small>${info.python?'Runs scripts on your PC. Asks before every run unless you choose "Always allow".':'Python isn\'t installed. Install it from python.org (tick "Add to PATH"), then restart J.AI.'}</small></div>${sw('tools.python',set.tools.python&&info.python,!info.python)}</div>
@@ -2145,6 +2429,7 @@ function renderSettings(){
     <div class="srow"><div class="sl"><b>Use memory</b></div>${sw('tools.memory',set.tools.memory)}</div>
     <div class="srow"><div class="sl"><b>Learn automatically</b><small>After a reply, when the model is idle, J.AI checks what you said for lasting facts (your name, work, tools, preferences) and saves up to three. It skips one-off requests and sensitive details, and tells you what it saved. Works with every model.</small></div>${sw('autoMemory',set.autoMemory)}</div>
     <div class="srow"><div class="sl"><b>Recall earlier chats</b><small>When a message matches something from an older chat (a project name, a decision), J.AI quietly adds that passage so the model knows what you mean. The model can also search your chats itself. Nothing leaves your PC.</small></div>${sw('recall',set.recall!==false)}</div>
+    ${S.learned.length?`<h3>Learned skills</h3><p class="desc">Methods the model saved after finishing tasks. It sees their names in every chat and reads the steps when one fits.</p>`+S.learned.map(x=>`<div class="srow"><div class="sl"><b>${esc(x.name)}</b><small>${esc(x.when)}</small></div><button class="btn sm danger" data-act="forgetSkill" data-id="${esc(x.name)}">Forget</button></div>`).join(''):''}
     <div class="custom"><input class="inp" id="memNew" placeholder="Add something to remember"><button class="btn" data-act="memAdd">Add</button></div>
     ${S.memory.length?S.memory.map(m=>`<div class="memitem"><span>${esc(m.text)}${m.auto?' <small style="color:var(--faint)">· learned</small>':''}</span><button class="iconbtn" data-memedit="${m.id}" title="Edit">${I.pen}</button><button class="iconbtn" data-memdel="${m.id}" title="Forget">${I.trash}</button></div>`).join(''):'<p class="desc">Nothing saved yet.</p>'}
     ${S.memory.length?'<div style="margin-top:12px"><button class="btn danger sm" data-act="memClear">Forget everything</button></div>':''}`;
@@ -2168,6 +2453,7 @@ function renderSettings(){
     ${info.remote||info.os!=='windows'?'':`<h3>Installed with J.AI</h3><p class="desc">Remove the extras one by one. Each removal opens a window that shows what Windows is doing.</p><div id="instList">${instHtml()}</div>`}
     ${info.installed?`<div class="srow"><div class="sl"><b>Uninstall J.AI</b><small>Removes the app and its shortcuts. You choose whether to keep your chats. Also in the Start menu and in Windows Settings → Apps.</small></div><button class="btn sm danger" data-act="uninstall">Uninstall</button></div>`:''}
     <h3>Keyboard shortcuts</h3>
+    <div class="srow"><div class="sl">Send now (interrupts a running reply)</div><kbd>Ctrl</kbd><kbd>Enter</kbd></div>
     <div class="srow"><div class="sl">New chat</div><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></div>
     <div class="srow"><div class="sl">Search chats</div><kbd>Ctrl</kbd><kbd>K</kbd></div>
     <div class="srow"><div class="sl">Stop generating</div><kbd>Esc</kbd></div>
@@ -2184,6 +2470,7 @@ $('#setBody').addEventListener('click',async e=>{
   const sg=e.target.closest('[data-seg] button');
   if(sg){const k=sg.parentElement.dataset.seg;set[k]=sg.dataset.v;save();applyAppearance();renderSettings();return}
   const s=e.target.closest('[data-sw]');
+  if(s&&!s.disabled&&s.dataset.sw==='pcEnabled'){if(!pcState.enabled&&!confirm('Turn on PC control?\n\nModels will be able to see your screen, click, type, read and write files anywhere and run commands, after asking you each time. Only turn this on if you trust the model you are using.'))return;pcState=await api('/jai/pc',{enabled:!pcState.enabled});renderSettings();return}
   if(s&&!s.disabled){setPath(s.dataset.sw,!getPath(s.dataset.sw));save();renderSettings();updateComposer();return}
   const me_=e.target.closest('[data-memedit]');if(me_){const m=S.memory.find(x=>x.id===me_.dataset.memedit);const v=m&&prompt('Edit this memory',m.text);if(v&&v.trim()){m.text=v.trim().slice(0,300);delete m.auto;save();renderSettings()}return}
   const md_=e.target.closest('[data-memdel]');if(md_){S.memory=S.memory.filter(m=>m.id!==md_.dataset.memdel);save();renderSettings();return}
@@ -2210,6 +2497,9 @@ $('#setBody').addEventListener('click',async e=>{
   if(a==='memAdd'){const v=$('#memNew').value.trim();if(v){S.memory.push({id:uid(),text:v,ts:Date.now()});save();renderSettings()}}
   if(a==='memClear'&&confirm('Forget everything in memory?')){S.memory=[];save();renderSettings()}
   if(a==='resetAllow'){S.allow={};save();renderSettings()}
+  if(a==='emailSetup'){const e=pcState.email||{};const host=prompt('Mail server (SMTP), e.g. smtp.gmail.com',e.host||'');if(host==null)return;const port=prompt('Port (587 is usual, 465 for SSL)',e.port||587);if(port==null)return;const user=prompt('Your email address / sign-in name',e.user||'');if(user==null)return;const pass=prompt('App password (leave empty to keep the saved one)','');if(pass==null)return;
+    const body={email:{host,port:+port||587,user,from:user}};if(pass)body.email.pass=pass;pcState=await api('/jai/pc',body);renderSettings();toast(host?'Email saved':'Email removed')}
+  if(a==='forgetSkill'){S.learned=S.learned.filter(x=>x.name!==e.target.closest('[data-act]').dataset.id);save();renderSettings()}
   if(a==='mcpExample'){
     let cur;try{cur=JSON.parse($('#mcpCfg').value)}catch{cur={mcpServers:{}}}cur.mcpServers=cur.mcpServers||{};
     cur.mcpServers.filesystem=cur.mcpServers.filesystem||{command:'npx',args:['-y','@modelcontextprotocol/server-filesystem','C:\\Users\\YOU\\Documents']};
@@ -2226,7 +2516,14 @@ $('#setBody').addEventListener('click',async e=>{
   if(a==='clearAll'&&confirm('Delete every chat? This cannot be undone.')){running.forEach(c=>c.abort());S.convos=[];S.currentId=null;save();render();renderSettings()}
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()}));
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey&&!set.sendEnter){e.preventDefault();if(!$('#send').disabled&&!$('#send').classList.contains('stop'))send()}});
+// Ctrl+Enter: send right now. While a reply is running it interrupts and sends what is typed,
+// or the first queued message when the box is empty.
+async function sendNowKey(){const c=current();if(!c||!running.has(c.id)){if(!$('#send').disabled&&!$('#send').classList.contains('stop'))send();else if(c&&(queues.get(c.id)||[]).length)drainQueue(c);return}
+  const typed=!!(input.value.trim()||pending.length);if(typed)await send();const q=queues.get(c.id)||[];if(!q.length)return;if(typed)q.unshift(q.pop());forceNext.add(c.id);running.get(c.id)?.abort()}
+document.addEventListener('keydown',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.other&&e.key==='Enter'&&!e.isComposing){e.preventDefault();const v=t.value.trim(),f=asks.get(t.dataset.other);if(v&&f)f(v);return}
+  if(/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!t.isContentEditable&&!document.querySelector('dialog[open]')){const q=[...document.querySelectorAll('.askq.live')].pop();if(!q)return;const k=findCall(q.dataset.askid),f=asks.get(q.dataset.askid);const o=k&&k.args.options[+e.key-1];if(o!=null&&f){e.preventDefault();f(o)}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.target===input||e.target===document.body)){e.preventDefault();e.stopPropagation();sendNowKey()}},true);
 
 /* ================= chrome ================= */
 $('#newBtn').addEventListener('click',newChat);
@@ -2251,7 +2548,7 @@ applyAppearance();
 if(S.sideHidden&&!mobile())$('#app').classList.add('side-rail');
 render();
 const splashAt=Date.now();
-Promise.all([loadInfo().then(()=>checkConn()),startSync()]).finally(()=>setTimeout(()=>{$('#splash').classList.add('hide');focusInput()},Math.max(0,1200-(Date.now()-splashAt))));
+Promise.all([loadInfo().then(()=>{loadPc();return checkConn()}),startSync()]).finally(()=>setTimeout(()=>{$('#splash').classList.add('hide');focusInput()},Math.max(0,1200-(Date.now()-splashAt))));
 loadMCP();loadComfy();setTimeout(checkUpdate,3000);setInterval(checkUpdate,6*3600*1000);setInterval(()=>{if(!document.hidden)loadComfy()},30000);
 </script>
 </body>

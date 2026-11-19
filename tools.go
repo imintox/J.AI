@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.18.0"
+const appVersion = "1.21.1"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
@@ -444,6 +444,24 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		Wait      int               `json:"wait_seconds"`
 		Place     string            `json:"place"`
 		Target    string            `json:"target"`
+		Topic     string            `json:"topic"`
+		X         int               `json:"x"`
+		Y         int               `json:"y"`
+		Amount    int               `json:"amount"`
+		Double    bool              `json:"double"`
+		Button    string            `json:"button"`
+		Keys      string            `json:"keys"`
+		Action    string            `json:"action"`
+		Title     string            `json:"title"`
+		To        string            `json:"to"`
+		Subject   string            `json:"subject"`
+		Glob      string            `json:"files"`
+		Context   int               `json:"context"`
+		NoCase    bool              `json:"ignore_case"`
+		PathB     string            `json:"path_b"`
+		Write     bool              `json:"write"`
+		Width     int               `json:"width"`
+		Height    int               `json:"height"`
 	}
 	json.Unmarshal(req.Args, &a)
 	var text string
@@ -461,6 +479,27 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command, a.Start, a.End)
 	case "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back":
 		text, err = browserTool(req.Name, a.URL, a.Text, a.Direction, a.Element, a.Submit)
+	case "wikipedia":
+		text, err = wikipedia(a.Query + a.Topic)
+	case "system_info":
+		text, err = systemInfo()
+	case "download_file":
+		text, err = downloadFile(a.Root, a.URL, a.Path)
+	case "grep":
+		text, err = grepFiles(a.Root, a.Pattern, a.Glob, a.Context, a.NoCase)
+	case "diff_files":
+		text, err = diffFiles(a.Root, a.Path, a.PathB, a.Text)
+	case "sql_query":
+		text, err = sqlQuery(a.Root, a.Path, a.Query, a.Write)
+	case "convert_image":
+		text, err = convertImage(a.Root, a.Path, a.Dest, a.Width, a.Height)
+	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email":
+		var img string
+		text, img, _, err = pcTool(req.Name, pcArgs{X: a.X, Y: a.Y, Amount: a.Amount, Double: a.Double, Button: a.Button, Text: a.Text, Keys: a.Keys, Action: a.Action, Path: a.Path, Content: a.Content, Command: a.Command, Title: a.Title, To: a.To, Subject: a.Subject})
+		if err == nil && img != "" {
+			writeJSON(w, map[string]any{"text": text, "image": img})
+			return
+		}
 	case "find_files":
 		text, err = findFiles(a.Root, a.Pattern)
 	case "multi_edit":
@@ -510,6 +549,7 @@ func infoHandler(w http.ResponseWriter, r *http.Request, remote bool) {
 		"python":     findPython() != "",
 		"os":         runtime.GOOS,
 		"browser":    browserExe() != "",
+		"browserApp": map[bool]string{true: "Chrome", false: "Edge"}[strings.Contains(strings.ToLower(browserExe()), "chrome")],
 		"optimized":  os.Getenv("OLLAMA_FLASH_ATTENTION") == "1" && os.Getenv("OLLAMA_KV_CACHE_TYPE") != "",
 		"remote":     remote,
 		"allowTools": !remote || remoteAllowsTools(),

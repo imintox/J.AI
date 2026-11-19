@@ -57,9 +57,9 @@ func browserExe() string {
 		return p
 	}
 	pf, pf86, lad := os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)"), os.Getenv("LOCALAPPDATA")
-	for _, p := range []string{
-		filepath.Join(pf86, `Microsoft\Edge\Application\msedge.exe`), filepath.Join(pf, `Microsoft\Edge\Application\msedge.exe`),
+	for _, p := range []string{ // Chrome first, Edge when Chrome is not installed
 		filepath.Join(pf, `Google\Chrome\Application\chrome.exe`), filepath.Join(pf86, `Google\Chrome\Application\chrome.exe`), filepath.Join(lad, `Google\Chrome\Application\chrome.exe`),
+		filepath.Join(pf86, `Microsoft\Edge\Application\msedge.exe`), filepath.Join(pf, `Microsoft\Edge\Application\msedge.exe`),
 		"/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
 	} {
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
@@ -484,9 +484,121 @@ func browserHandler(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"open": true, "busy": true})
 			return
 		}
+		if br.conn != nil {
+			if s, err := br.eval("JSON.stringify([location.href,document.title,document.readyState])", 3*time.Second); err == nil {
+				var v []string
+				if json.Unmarshal([]byte(s), &v) == nil && len(v) == 3 {
+					if u, perr := url.Parse(v[0]); perr == nil && u.Hostname() != "" && blockedHost(u.Hostname()) && os.Getenv("JAI_BROWSER_ALLOW_LOCAL") == "" {
+						br.call("Page.navigate", map[string]any{"url": "about:blank"}, 5*time.Second)
+						v[0], v[1] = "about:blank", ""
+					}
+					br.url, br.title = v[0], v[1]
+				}
+			}
+		}
 		st := map[string]any{"open": br.conn != nil, "url": br.url, "title": br.title, "available": browserExe() != ""}
 		br.mu.Unlock()
 		writeJSON(w, st)
+	case "input": // the user driving the browser by hand from the app's panel
+		if r.Method != http.MethodPost {
+			http.Error(w, "POST only", http.StatusMethodNotAllowed)
+			return
+		}
+		var in struct {
+			Type, Button, Key, Text, URL string
+			X, Y, DX, DY                 float64
+			W, H                         int
+			Shift, Ctrl, Alt             bool
+		}
+		json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&in)
+		br.mu.Lock()
+		defer br.mu.Unlock()
+		if in.Type == "nav" {
+			if _, err := allowedURL(in.URL); err != nil {
+				writeJSON(w, map[string]any{"error": err.Error()})
+				return
+			}
+		}
+		if br.conn == nil && in.Type != "nav" && in.Type != "resize" {
+			writeJSON(w, map[string]any{"error": "The browser isn't open. Type an address to start."})
+			return
+		}
+		if err := br.start(); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		br.lastUse = time.Now()
+		mod := 0
+		if in.Alt {
+			mod |= 1
+		}
+		if in.Ctrl {
+			mod |= 2
+		}
+		if in.Shift {
+			mod |= 8
+		}
+		t := 5 * time.Second
+		var err error
+		switch in.Type {
+		case "click":
+			btn := "left"
+			if in.Button == "right" || in.Button == "middle" {
+				btn = in.Button
+			}
+			br.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": in.X, "y": in.Y}, t)
+			br.call("Input.dispatchMouseEvent", map[string]any{"type": "mousePressed", "x": in.X, "y": in.Y, "button": btn, "clickCount": 1, "modifiers": mod}, t)
+			_, err = br.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseReleased", "x": in.X, "y": in.Y, "button": btn, "clickCount": 1, "modifiers": mod}, t)
+		case "move":
+			_, err = br.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": in.X, "y": in.Y}, t)
+		case "wheel":
+			_, err = br.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseWheel", "x": in.X, "y": in.Y, "deltaX": in.DX, "deltaY": in.DY}, t)
+		case "text":
+			if len(in.Text) > 5000 {
+				in.Text = in.Text[:5000]
+			}
+			_, err = br.call("Input.insertText", map[string]any{"text": in.Text}, t)
+		case "key":
+			vk, ok := map[string]int{"Enter": 13, "Backspace": 8, "Tab": 9, "Escape": 27, "Delete": 46, "ArrowLeft": 37, "ArrowUp": 38, "ArrowRight": 39, "ArrowDown": 40, "Home": 36, "End": 35, "PageUp": 33, "PageDown": 34, " ": 32}[in.Key]
+			if !ok && len(in.Key) == 1 { // shortcuts such as ctrl+a
+				c := strings.ToUpper(in.Key)[0]
+				if (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+					vk, ok = int(c), true
+				}
+			}
+			if !ok {
+				writeJSON(w, map[string]any{"ok": true})
+				return
+			}
+			p := map[string]any{"type": "rawKeyDown", "key": in.Key, "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk, "modifiers": mod}
+			if in.Key == "Enter" {
+				p["type"], p["text"] = "keyDown", "\r"
+			}
+			if in.Ctrl && len(in.Key) == 1 {
+				p["commands"] = map[string][]string{"a": {"selectAll"}, "c": {"copy"}, "x": {"cut"}, "z": {"undo"}}[strings.ToLower(in.Key)]
+			}
+			br.call("Input.dispatchKeyEvent", p, t)
+			_, err = br.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": in.Key, "windowsVirtualKeyCode": vk, "modifiers": mod}, t)
+		case "nav":
+			u, _ := allowedURL(in.URL)
+			_, err = br.call("Page.navigate", map[string]any{"url": u}, 30*time.Second)
+		case "back":
+			_, err = br.eval("history.back()", t)
+		case "forward":
+			_, err = br.eval("history.forward()", t)
+		case "reload":
+			_, err = br.call("Page.reload", nil, t)
+		case "resize":
+			wd, ht := max(360, min(in.W, 1920)), max(300, min(in.H, 1400))
+			_, err = br.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": wd, "height": ht, "deviceScaleFactor": 1, "mobile": false}, t)
+		default:
+			err = errors.New("unknown input")
+		}
+		if err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true})
 	case "close":
 		if r.Method == http.MethodPost {
 			br.mu.Lock()

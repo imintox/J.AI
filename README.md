@@ -27,6 +27,15 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - More tools: find files by pattern, several edits in one step, delete and move files (undoable), read Word/Excel/PowerPoint files and images from the workspace, background commands for dev servers, open a page or file on the PC, weather, the time, a plan checklist the model keeps up to date, questions with answer buttons, and scheduling tasks from chat
 - Top bar and activity: back/forward between chats and pages, a chat menu on the title (rename, pin, export, delete), a browser-view button, and an Activity panel listing what the chat produced (pages, code, media, file changes) and used (tools, attachments, recalled chats, background commands)
 - Artifacts page: quick starts for a web page, document, chart, diagram, game or image; filter, search, sort, and grid or list view
+- PC control (off by default, Windows): with your approval for each action, models can take a screenshot, click, type and press keys in any app, read and write files anywhere (with undo), run commands in any folder, use the clipboard and send email from your account. Files holding sign-ins or keys stay off limits, and none of it works from a phone
+- Live browser panel: the AI's browser (Chrome, or Edge when Chrome is missing) fills the side panel, with an address bar, back/forward/reload, and your own clicks, scrolling, typing and paste passed through to the page
+- Work line: while a reply is running, a line above the chat box says what the AI is doing and for how long, and expands to the steps so far
+- Ctrl+Enter sends immediately, interrupting a running reply
+- Plans that keep moving: when a model announces its next step and stops, J.AI nudges it to carry on; an unfinished plan shows as paused with Continue and Dismiss
+- Memory that keeps up: after each exchange J.AI learns from both sides of the conversation, corrects outdated facts and keeps a short summary of each chat for recall
+- Documents panel: scripts, files, documents and notes in a reply appear as a card and open beside the chat, filling in live as they are written, with line numbers, syntax colours, Preview/Source for Markdown and HTML, Copy and Download with the right file name
+- Data tools: regex search with context, file diff, JSON and CSV queries, SQLite queries, text and image conversion, encoding and hashing, Wikipedia lookup, system facts, file download
+- Working habits: timers that fire a prompt in the chat, skills the model saves after a task and reuses, a self-review step, and per-step plan updates
 - Image generation through Ollama's experimental image models (where Ollama supports it)
 - Projects: group chats with their own instructions, knowledge files and code folder
 - Code workspace: a coding agent that lists, reads, searches and edits files and runs commands in one folder you choose (asks before changes; reads `AGENTS.md`)
