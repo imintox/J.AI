@@ -1,7 +1,7 @@
 package main
 
 // Minimal MCP (Model Context Protocol) client for stdio servers, using the same
-// config format as Claude Desktop: {"mcpServers":{"name":{"command","args","env"}}}
+// standard MCP client config format: {"mcpServers":{"name":{"command","args","env"}}}
 
 import (
 	"bufio"

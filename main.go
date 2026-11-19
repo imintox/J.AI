@@ -134,6 +134,7 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 	}))
 	mux.HandleFunc("/jai/size", guard(sizeHandler))
 	mux.HandleFunc("/jai/state", guard(stateHandler))
+	mux.HandleFunc("/jai/tasks", guard(tasksHandler))
 	mux.HandleFunc("/jai/mcp", guard(func(w http.ResponseWriter, r *http.Request) {
 		if remote && r.Method != http.MethodGet {
 			writeJSON(w, map[string]any{"error": "MCP servers can only be changed on the PC."})
@@ -202,7 +203,9 @@ func main() {
 	}
 	loadState()
 	loadRemote()
+	loadTasks()
 	go stateSaver()
+	go taskLoop()
 	touch()
 
 	proxy := newProxy()
@@ -221,7 +224,7 @@ func main() {
 		select {
 		case <-browserExited:
 			// Our own app window closed (it ran for a while, so it wasn't a hand-off).
-			if time.Since(started) > 8*time.Second && !remoteEnabled() {
+			if time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
 				shutdown(0)
 			}
 			browserExited = nil
@@ -229,7 +232,7 @@ func main() {
 		}
 		// Keep running for phones while Phone & API access is on; otherwise quit once
 		// no window has pinged for a while.
-		if !remoteEnabled() && time.Now().Unix()-lastPing.Load() > 150 {
+		if !remoteEnabled() && !tasksActive() && time.Now().Unix()-lastPing.Load() > 150 {
 			shutdown(0)
 		}
 	}

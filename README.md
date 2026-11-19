@@ -2,14 +2,14 @@
 
 # J.AI
 
-A private, Claude-style desktop chat app for AI models running locally through [Ollama](https://ollama.com). One small `.exe`, no installer, nothing leaves your PC unless a tool (like web search) fetches something for you.
+A private desktop chat app for AI models running locally through [Ollama](https://ollama.com). One small `.exe`, no installer, nothing leaves your PC unless a tool (like web search) fetches something for you.
 
 ## Features
 - Chat UI with history, search, pinning, Markdown, tables, code blocks (copy, download, HTML preview)
 - Model library: one-click installs grouped by task, live download progress, and a GPU fit check
 - Think toggle and response styles (Normal, Concise, Explanatory, Coding, Creative, Precise)
 - Built-in tools: web search and page reading, calculator, JavaScript sandbox, memory, Python (asks first)
-- MCP servers (stdio) using the Claude Desktop config format, with per-tool approval
+- MCP servers (stdio) using the standard mcpServers config format, with per-tool approval
 - Images and text/code file attachments, voice input, read aloud
 - Phone access: pair your phone with a 6-digit code and chat from its browser on your home network; chats sync between devices
 - API for other apps: OpenAI-compatible endpoint protected by an API key
