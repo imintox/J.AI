@@ -25,7 +25,7 @@ var app []byte
 
 const (
 	appName   = "J.AI"
-	version   = "2.0.1"
+	version   = "2.0.2"
 	publisher = "imintox"
 	regKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\J.AI`
 
