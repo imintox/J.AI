@@ -703,6 +703,52 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
 #splash .sk-bar i{display:block;height:100%;background:var(--text);border-radius:2px;transition:width .4s ease}
 #splash .sk-bar.busy i{width:35%!important;animation:skSlide 1.1s ease-in-out infinite}
 @keyframes skSlide{from{transform:translateX(-110%)}to{transform:translateX(320%)}}
+
+/* ================= Models (Claude Plugins-page style) ================= */
+#modelsDlg{width:min(1040px,calc(100vw - 24px));height:min(820px,calc(100dvh - 32px))}
+#modelsDlg .mbar{padding:0 24px;gap:12px;border-bottom:1px solid var(--border);min-height:46px}
+.mtabs{display:flex;gap:22px;align-self:stretch}
+.mtabs button{position:relative;font-size:14px;color:var(--faint);padding:0;display:flex;align-items:center;gap:6px}
+.mtabs button:hover{color:var(--text)}
+.mtabs button.on{color:var(--text)}.mtabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);border-radius:2px}
+.mcount{font-size:12px;color:var(--faint);background:var(--field);border-radius:9px;padding:0 7px;line-height:18px}
+#modelsDlg .gpu{font-size:13px;color:var(--faint);gap:7px}#modelsDlg .gpu svg{width:15px;height:15px;color:var(--faint)}
+#mbody{padding:0 24px 24px}
+.mtool{display:flex;gap:8px;align-items:center;margin:18px 0 12px}
+.msearch{position:relative;flex:1;min-width:0}.msearch svg{position:absolute;left:12px;top:10px;width:16px;height:16px;color:var(--faint)}
+.msearch input{width:100%;height:36px;background:var(--field);border:0;border-radius:9px;padding:0 12px 0 36px;color:var(--text);font:inherit;font-size:14px;outline:none}
+.msearch input:focus{box-shadow:0 0 0 1px var(--border2)}
+.mtool select.inp{height:36px;border:0;background:var(--field);border-radius:9px;padding:0 30px 0 12px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239C9C9C' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:14px;color:var(--text);font-size:13.5px}
+.mtool .btn{height:36px}.mtool .btn.on{background:var(--sel)}
+.msum{flex:1;font-size:14px;color:var(--faint)}.msum b{color:var(--text);font-weight:500}
+#modelsDlg .custom{margin:0 0 4px}#modelsDlg .custom .inp{height:36px;background:var(--field);border:0;border-radius:9px}
+.mnote{font-size:12.5px;color:var(--faint);margin:6px 2px 10px}
+.mchips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.mchip{height:30px;padding:0 12px;border-radius:15px;background:var(--field);font-size:13px;color:var(--muted);white-space:nowrap}
+.mchip:hover{color:var(--text)}.mchip.on{background:var(--text);color:var(--bg)}
+#modelsDlg .cat{margin:26px 0 4px;font-size:14.5px}
+.mlist{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.mlist.one{grid-template-columns:1fr}
+.mrow{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);min-width:0}
+.mav{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font:600 15px var(--sans);color:#fff;flex:none}
+.mrow.cur .mav{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--text)}
+.mtx{flex:1;min-width:0}
+.mtx .t{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mtx b{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.mtx p{margin:3px 0 0;font-size:13.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmeta{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:12.5px;color:var(--faint);min-width:0}
+.mmeta .fit{flex:none;font-size:12.5px}.mmeta code{font:11.5px var(--mono);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mrow>.btn,.macts{flex:none;margin-top:2px}.macts{display:flex;align-items:center;gap:4px}
+.mrow .prog{margin-top:9px}
+.tag.ok{background:color-mix(in srgb,#5BB974 18%,transparent);color:#7CCB8E}
+.fit.warn i{background:#E0B84A}.fit.bad i{background:#E0675A}
+.mempty{color:var(--faint);font-size:14px;padding:30px 0;text-align:center}
+.mempty.big{display:flex;flex-direction:column;align-items:center;gap:8px;padding:80px 0}.mempty.big svg{width:30px;height:30px;color:var(--faint)}.mempty.big b{color:var(--text);font-size:15px;font-weight:600}.mempty.big .btn{margin-top:8px}
+.mfoot{font-size:12.5px;color:var(--faint);margin:26px 0 0;text-align:center}
+@media (max-width:760px){.mlist{grid-template-columns:1fr}#modelsDlg .mbar{padding:0 14px}#mbody{padding:0 14px 18px}
+  .mtool{flex-wrap:wrap}.msearch{flex-basis:100%}.mtool select.inp{flex:1}
+  .mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}
+  #modelsDlg .gpu span{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msum{flex-basis:100%;margin-bottom:4px}}
+.mrow .prog i{background:var(--text)}
 </style>
 <script>try{const s=(JSON.parse(localStorage.getItem('jai.v1'))||{}).settings||{},d=document.documentElement;d.dataset.skin=s.skinV2&&s.skin?s.skin:'claude';d.dataset.theme=s.theme==='light'||(s.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}catch(e){document.documentElement.dataset.skin='claude';document.documentElement.dataset.theme='dark'}</script>
 </head>
@@ -811,7 +857,7 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
 
 <dialog id="modelsDlg">
   <div class="dlg-h">Models<span class="sp"></span><button class="iconbtn" data-close data-i="x"></button></div>
-  <div class="mbar"><div class="gpu" id="gpuLine"></div><span class="sp"></span><div class="seg" id="mtabs"><button data-tab="discover" class="on">Discover</button><button data-tab="installed">Installed</button></div></div>
+  <div class="mbar"><div class="mtabs" id="mtabs"><button data-tab="discover" class="on">Discover</button><button data-tab="installed">Installed</button></div><span class="sp"></span><div class="gpu" id="gpuLine"></div></div>
   <div class="mbody" id="mbody"></div>
 </dialog>
 <div id="toast"></div>
@@ -2153,7 +2199,7 @@ async function loadMCP(body){
 mcp.byName={};
 
 /* ================= models dialog ================= */
-function openModels(tab){mTab=tab||mTab;renderModels();$('#modelsDlg').showModal();closeSideMobile();fetchSizes()}
+function openModels(tab){mTab=tab||mTab;renderModels();$('#modelsDlg').showModal();closeSideMobile();fetchSizes();if(!mobile()&&mTab==='discover')$('#mQ')?.focus()}
 $('#modelsBtn').addEventListener('click',()=>openModels());
 $('#status').addEventListener('click',()=>openModels('installed'));
 $('#heroModels').addEventListener('click',()=>openModels('discover'));
@@ -2179,31 +2225,56 @@ $('#mbody').addEventListener('input',e=>{if(e.target.id==='mQ'){mQuery=e.target.
 $('#mbody').addEventListener('change',e=>{if(e.target.id==='mSortSel'){mSort=e.target.value;renderModels()}});
 // New models (pulled in a terminal, by another device, or by ComfyUI) show up without a restart.
 setInterval(async()=>{if(document.hidden||!connOk||pulls.size)return;try{const j=await (await fetch('/api/tags')).json();const now=(j.models||[]).map(x=>x.name).filter(n=>!/embed/i.test(n)).sort().join('|');const had=[...models].sort().join('|');if(now!==had){const added=now.split('|').filter(n=>n&&!models.includes(n));await checkConn();if(added.length)toast('New model found: '+added.map(shortName).join(', '));if($('#modelsDlg').open)renderModels()}}catch{}},30000);
+let mCat='all',mAdd=false;
+const MCAT_SHORT=['Everyday','Uncensored','Coding','Reasoning','Images & docs','Writing','Small & fast','Translation','Image generation','More uncensored','More official'];
+const MFAM=[['gemma','G','#3B6FD8'],['qwen','Q','#7A4FD6'],['llama','L','#2F8F6B'],['deepseek','D','#3E63C9'],['mistral','M','#D9772B'],['ministral','M','#D9772B'],['phi','P','#2C8AA8'],['gpt-oss','O','#4A4A4A'],['granite','G','#4C6A88'],['cogito','C','#A0517E'],['smollm','S','#8A6D3B'],['olmo','O','#4F7F3A'],['llava','V','#B44A4A'],['flux','F','#6B4FB0'],['codestral','C','#D9772B'],['starcoder','S','#B0802F'],['devstral','D','#D9772B']];
+function mAvatar(n){const b=n.replace(/^.*\//,'').toLowerCase(),f=MFAM.find(x=>b.startsWith(x[0]));const ch=f?f[1]:(b[0]||'?').toUpperCase();
+  let col=f?f[2]:'';if(!col){let h=0;for(const c of b)h=(h*31+c.charCodeAt(0))>>>0;col=`hsl(${h%360} 42% 42%)`}
+  return `<span class="mav" style="background:${col}">${esc(ch)}</span>`}
+function mBtn(n,na){return pulls.has(n)?`<button class="btn sm" data-cancel="${esc(n)}">Cancel</button>`:isInstalled(n)?(set.model===n?`<button class="btn sm" disabled>${I.check}In use</button>`:`<button class="btn sm" data-use="${esc(n)}">Use</button>`):na?'':`<button class="btn primary sm" data-pull="${esc(n)}">Install</button>`}
 function renderModels(){
-  document.querySelectorAll('#mtabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===mTab));
-  const g=info.gpu||{};$('#gpuLine').innerHTML=g.name?`${I.chip}${esc(g.name)} · ${Math.round(g.vramMB/1024)} GB VRAM`:`${I.chip}GPU not detected`;
+  const ni=models.length;
+  document.querySelectorAll('#mtabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===mTab);if(b.dataset.tab==='installed')b.innerHTML=`Installed${ni?` <span class="mcount">${ni}</span>`:''}`});
+  const g=info.gpu||{};$('#gpuLine').innerHTML=g.name?`${I.chip}<span>${esc(g.name.replace(/^NVIDIA\s+(GeForce\s+)?/i,''))} · ${Math.round(g.vramMB/1024)} GB</span>`:`${I.chip}<span>No GPU found · runs on CPU</span>`;
+  $('#gpuLine').title=g.name?`${g.name} · ${Math.round(g.vramMB/1024)} GB of video memory. Models that fit run fast.`:'No graphics card found. Models run on the processor, which is slow.';
   let h='';
   if(mTab==='discover'){
-    h+=`<div class="custom"><input class="inp" id="customName" placeholder="Any Ollama model, e.g. llama3.1:8b or huihui_ai/qwen3.8-abliterated:27b"><button class="btn primary" id="customPull">Install</button></div><p class="desc">Every model here downloads through Ollama's own registry and is checked against its SHA-256 hash. Listed models come from the official library or the huihui_ai publisher.</p>`;
-    h+=`<div class="hubtop" style="margin-top:4px"><input class="inp" id="mQ" placeholder="Search models" value="${esc(mQuery)}" style="flex:1;min-width:150px"><select class="inp" id="mSortSel">${[['rec','Sort: recommended'],['fit','Fits my GPU first'],['small','Smallest first'],['big','Largest first'],['name','Name A to Z']].map(([v,l])=>`<option value="${v}"${mSort===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
-    for(const [cat,sub,items] of mGroups()){
-      h+=`<div class="cat">${esc(cat)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="cards">`;
+    const q=mQuery.trim();
+    h+=`<div class="mtool"><div class="msearch">${I.search}<input id="mQ" placeholder="Search ${CATALOG.reduce((a,c)=>a+c[2].length,0)} models" value="${esc(mQuery)}" autocomplete="off" spellcheck="false"></div>
+      <select class="inp" id="mSortSel" title="Sort">${[['rec','Recommended'],['fit','Fits my GPU'],['small','Smallest'],['big','Largest'],['name','Name A–Z']].map(([v,l])=>`<option value="${v}"${mSort===v?' selected':''}>${l}</option>`).join('')}</select>
+      <button class="btn${mAdd?' on':''}" id="mAddBtn" title="Install any model from the Ollama registry by name">${I.plus}Add by name</button></div>`;
+    if(mAdd)h+=`<div class="custom"><input class="inp" id="customName" placeholder="e.g. llama3.1:8b or huihui_ai/qwen3.8-abliterated:27b" autocomplete="off" spellcheck="false"><button class="btn primary" id="customPull">Install</button></div><p class="mnote">Copy the name from ollama.com/library. Names from other publishers ask before installing.</p>`;
+    h+=`<div class="mchips"><button class="mchip${mCat==='all'?' on':''}" data-mcat="all">All</button>${CATALOG.map((c,i)=>`<button class="mchip${mCat===String(i)?' on':''}" data-mcat="${i}">${esc(MCAT_SHORT[i]||c[0])}</button>`).join('')}</div>`;
+    const keep=mCat==='all'?null:new Set((CATALOG[+mCat]||[0,0,[]])[2].map(x=>x[0]));
+    let groups=mGroups();if(keep)groups=groups.map(gr=>[gr[0],gr[1],gr[2].filter(it=>keep.has(it[0]))]).filter(gr=>gr[2].length);
+    const extra=[...pulls.keys()].filter(n=>!CATALOG.some(c=>c[2].some(i=>i[0]===n)));
+    if(extra.length)h+=`<div class="cat">Installing</div><div class="mlist">${extra.map(n=>`<div class="mrow">${mAvatar(n)}<div class="mtx"><div class="t"><b>${esc(n)}</b></div>${pullHtml(n)}</div><button class="btn sm" data-cancel="${esc(n)}">Cancel</button></div>`).join('')}</div>`;
+    let shown=0;
+    for(const [cat,sub,items] of groups){
+      shown+=items.length;
+      h+=`<div class="cat">${esc(cat)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="mlist">`;
       for(const [n,title,desc,tags] of items){
-        const sz=sizes[n],inst=isInstalled(n),na=sz==='na',fi=na?{cls:'bad',t:'Not available'}:sz==='off'?{cls:'',t:'Size unknown (offline)'}:fitInfo(sz);
-        const btn=pulls.has(n)?`<button class="btn sm" data-cancel="${esc(n)}">Cancel</button>`:inst?(set.model===n?`<button class="btn sm" disabled>${I.check}In use</button>`:`<button class="btn sm" data-use="${esc(n)}">Use</button>`):na?'':`<button class="btn primary sm" data-pull="${esc(n)}">${I.download}Install</button>`;
-        h+=`<div class="card${set.model===n?' cur':''}"><div class="card-t"><b>${esc(title)}</b>${tags.map(t=>`<span class="tag${t==='uncensored'?' u':''}">${t}</span>`).join('')}</div><div class="card-d">${esc(desc)}</div><div class="card-n">${esc(n)}</div><div class="card-f"><span class="fit ${fi.cls}"><i></i>${esc(fi.t)}</span><span class="sp"></span>${btn}</div>${pullHtml(n)}</div>`;
+        const sz=sizes[n],na=sz==='na',fi=na?{cls:'bad',t:'Not available right now'}:sz==='off'?{cls:'',t:'Size unknown (offline)'}:fitInfo(sz);
+        h+=`<div class="mrow${set.model===n?' cur':''}">${mAvatar(n)}<div class="mtx"><div class="t"><b>${esc(title)}</b>${isInstalled(n)?'<span class="tag ok">installed</span>':''}${tags.map(t=>`<span class="tag${t==='uncensored'?' u':''}">${t}</span>`).join('')}</div>
+          <p title="${esc(desc)}">${esc(desc)}</p><div class="mmeta"><span class="fit ${fi.cls}"><i></i>${esc(fi.t)}</span><code title="${esc(n)}">${esc(n)}</code></div>${pullHtml(n)}</div>${mBtn(n,na)}</div>`;
       }
       h+='</div>';
     }
-    const extra=[...pulls.keys()].filter(n=>!CATALOG.some(c=>c[2].some(i=>i[0]===n)));
-    if(extra.length)h=h.replace('<div class="cat">',`<div class="cat">Installing</div><div class="cards">${extra.map(n=>`<div class="card"><div class="card-n">${esc(n)}</div>${pullHtml(n)}<div class="card-f"><span class="sp"></span><button class="btn sm" data-cancel="${esc(n)}">Cancel</button></div></div>`).join('')}</div><div class="cat">`);
+    if(!shown)h+=`<div class="mempty">No models match${q?` “${esc(q)}”`:''}.${q?` Try <b>Add by name</b> to install it straight from the Ollama registry.`:''}</div>`;
+    h+=`<p class="mfoot">Models download through Ollama's registry and are checked against their SHA-256 hash. Listed models come from the official library or the huihui_ai publisher.</p>`;
   }else{
-    if(!models.length)h='<p class="desc" style="margin-top:20px">No models installed yet. Get one from Discover.</p>';
-    h+=`<div class="hubtop" style="margin-top:12px"><span style="flex:1"></span><select class="inp" id="mSortSel">${[['rec','Sort: name'],['small','Smallest first'],['big','Largest first'],['speed','Fastest first']].map(([v,l])=>`<option value="${v}"${mSort===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
-    for(const n of mInstalled()){
-      const x=modelInfo[n]||{},d=x.details||{},cp=caps[n];
-      h+=`<div class="irow"><div class="sl"><b>${esc(n)}</b><small>${[x.size?gb(x.size):'',d.parameter_size,d.quantization_level,ctxLen[n]?Math.round(ctxLen[n]/1024)+'K context':'',Array.isArray(cp)?cp.filter(c=>c!=='completion').join(', '):'',S.speed&&S.speed[n]?'your speed: '+S.speed[n]+' tok/s':''].filter(Boolean).join(' · ')}</small><br><span class="fit ${fitInfo(x.size).cls}"><i></i>${esc(fitInfo(x.size).t.split(' · ')[1]||'')}</span></div>${set.model===n?`<button class="btn sm" disabled>${I.check}In use</button>`:`<button class="btn sm" data-use="${esc(n)}">Use</button>`}${info.remote?'':`<button class="iconbtn" data-del="${esc(n)}" title="Delete">${I.trash}</button>`}</div>`;
-      if(caps[n]===undefined)getCaps(n).then(()=>{if(mTab==='installed'&&$('#modelsDlg').open)renderModels()});
+    const list=mInstalled(),tot=list.reduce((a,n)=>a+(modelInfo[n]?.size||0),0);
+    if(!list.length)h=`<div class="mempty big">${I.cube}<b>No models yet</b><span>Install one from Discover to start chatting.</span><button class="btn primary sm" data-tab-go="discover">Browse models</button></div>`;
+    else{
+      h+=`<div class="mtool"><div class="msum">${list.length} model${list.length>1?'s':''} · ${gb(tot)} on disk${set.model?` · using <b>${esc(shortName(set.model))}</b>`:''}</div><select class="inp" id="mSortSel" title="Sort">${[['rec','Name'],['small','Smallest'],['big','Largest'],['speed','Fastest']].map(([v,l])=>`<option value="${v}"${mSort===v?' selected':''}>${l}</option>`).join('')}</select></div><div class="mlist one">`;
+      for(const n of list){
+        const x=modelInfo[n]||{},d=x.details||{},cp=caps[n],fi=fitInfo(x.size);
+        const meta=[d.parameter_size,d.quantization_level,ctxLen[n]?Math.round(ctxLen[n]/1024)+'K context':'',Array.isArray(cp)?cp.filter(c=>c!=='completion').join(', '):'',S.speed&&S.speed[n]?S.speed[n]+' tok/s on this PC':''].filter(Boolean).join(' · ');
+        h+=`<div class="mrow${set.model===n?' cur':''}">${mAvatar(n)}<div class="mtx"><div class="t"><b>${esc(n)}</b>${set.model===n?'<span class="tag ok">in use</span>':''}</div><p>${esc(meta||'Reading details…')}</p><div class="mmeta"><span class="fit ${fi.cls}"><i></i>${esc(fi.t)}</span></div></div>
+          <div class="macts">${set.model===n?'':`<button class="btn sm" data-use="${esc(n)}">Use</button>`}${info.remote?'':`<button class="iconbtn" data-del="${esc(n)}" title="Delete ${esc(n)}">${I.trash}</button>`}</div></div>`;
+        if(caps[n]===undefined)getCaps(n).then(()=>{if(mTab==='installed'&&$('#modelsDlg').open)renderModels()});
+      }
+      h+='</div>';
     }
   }
   const mb=$('#mbody'),st=mb.scrollTop;mb.innerHTML=h;mb.scrollTop=st;
@@ -2214,6 +2285,9 @@ async function fetchSizes(){
   if($('#modelsDlg').open&&mTab==='discover')renderModels();
 }
 $('#mbody').addEventListener('click',e=>{
+  const ch=e.target.closest('[data-mcat]');if(ch){mCat=ch.dataset.mcat;renderModels();$('#mbody').scrollTop=0;return}
+  if(e.target.closest('#mAddBtn')){mAdd=!mAdd;renderModels();if(mAdd)$('#customName')?.focus();return}
+  const tg=e.target.closest('[data-tab-go]');if(tg){mTab=tg.dataset.tabGo;renderModels();return}
   const b=e.target.closest('[data-pull],[data-use],[data-cancel],[data-del],#customPull');if(!b)return;
   if(b.id==='customPull'){const n=$('#customName').value.trim().replace(/^ollama (run|pull)\s+/,'');if(!n)return;const pub=n.includes('/')?n.split('/')[0].toLowerCase():'';if(pub&&!['huihui_ai','x','library'].includes(pub)&&!confirm(`"${n}" is not from the official Ollama library or a publisher J.AI lists. Models are data files, not programs, but only install ones from publishers you trust. Install it?`))return;pull(n);return}
   if(b.dataset.pull)pull(b.dataset.pull);
