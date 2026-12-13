@@ -447,7 +447,7 @@ main.empty #hero{animation:rise .42s var(--ease) both}
 @keyframes dlg{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes paneIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 .msg.in{animation:rise .26s var(--ease) both}
-#thread.sw{animation:fade .2s var(--ease) both}
+#thread.swap{animation:fade .2s var(--ease) both}
 .pop:not([hidden]){animation:pop .15s var(--ease) both;transform-origin:bottom left}
 dialog[open]{animation:dlg .2s var(--ease) both}
 dialog[open]::backdrop{animation:fade .2s ease both}
@@ -749,6 +749,19 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
   #modelsDlg .gpu span{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .msum{flex-basis:100%;margin-bottom:4px}}
 .mrow .prog i{background:var(--text)}
+@media (min-width:900px){#side{transition:width .22s var(--ease)}#app.resizing #side{transition:none}}
+
+#dlMenu{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);max-height:min(520px,calc(100dvh - 80px));overflow:auto;background:var(--menu);border:1px solid var(--border2);border-radius:12px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop .14s var(--ease) both;transform-origin:top right}
+.dl-h{display:flex;align-items:baseline;gap:8px;padding:8px 10px 4px;font-weight:600;font-size:14.5px}.dl-h small{font-weight:400;font-size:12.5px;color:var(--faint)}
+.dl-s{font-size:12.5px;color:var(--faint);padding:10px 10px 4px;font-weight:500}
+.dl-r{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:4px 10px;border-radius:8px;font-size:14px;text-align:left;color:var(--text)}
+button.dl-r:hover{background:var(--hover2)}.dl-r>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.dl-r span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dl-r small{flex:none;color:var(--faint);font-size:12.5px}
+.dl-r i{display:grid;flex:none;color:var(--faint)}.dl-r i svg{width:16px;height:16px}button.dl-r:hover i{color:var(--text)}
+.dl-r.gone span{color:var(--faint)}.dl-r.info{cursor:default}.dl-r.info span{color:var(--muted);font-size:13.5px}
+.dl-none{font-size:13.5px;color:var(--faint);padding:8px 10px;margin:0}
+#dlMenu hr{border:0;border-top:1px solid var(--border2);margin:6px 4px}
+@media (hover:none){.stats{display:none}}
 </style>
 <script>try{const s=(JSON.parse(localStorage.getItem('jai.v1'))||{}).settings||{},d=document.documentElement;d.dataset.skin=s.skinV2&&s.skin?s.skin:'claude';d.dataset.theme=s.theme==='light'||(s.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}catch(e){document.documentElement.dataset.skin='claude';document.documentElement.dataset.theme='dark'}</script>
 </head>
@@ -791,7 +804,7 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
       <span style="flex:1"></span>
       <button class="iconbtn" id="bvBtn" title="Browser view" data-i="globe" hidden></button>
       <button id="actBtn" title="Outputs and activity in this chat"><i data-i="list"></i><span id="actN"></span></button>
-      <button class="iconbtn" id="exportBtn" title="Export chat as Markdown" data-i="download"></button>
+      <button class="iconbtn" id="exportBtn" title="Downloads" data-i="download"></button>
     </header>
     <section id="hubPage" hidden><div class="hubhead"><h2 id="hubTitle"></h2><span class="sp"></span><button class="iconbtn" id="hubClose" title="Back to chat (Esc)" data-i="x"></button></div><div class="mbody" id="hubBody"></div></section>
     <div id="scroll">
@@ -846,6 +859,7 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
   <div class="sq-foot"><span>Close <kbd>Esc</kbd></span><span>Change type <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span class="sp"></span><span>Open <kbd>&crarr;</kbd></span></div>
 </dialog>
 <div id="ctxMenu" hidden></div>
+<div id="dlMenu" hidden></div>
 
 <dialog id="settings">
   <div class="dlg-h">Settings<span class="sp"></span><button class="iconbtn" data-close data-i="x"></button></div>
@@ -1058,7 +1072,7 @@ function persist(){
 }
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2800)}
 async function copyText(t){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
-function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function download(name,text,type){logDownload(name);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function api(path,body,opt={}){
   const r=await fetch(path,{method:body===undefined?(opt.method||'GET'):(opt.method||'POST'),body:body===undefined?undefined:JSON.stringify(body),signal:opt.signal});
   const t=await r.text();let j;try{j=JSON.parse(t)}catch{j={error:t||('HTTP '+r.status)}}
@@ -1238,7 +1252,7 @@ $('#list').addEventListener('click',e=>{
 $('#list').addEventListener('keydown',e=>{if(!e.target.matches('[data-rename]'))return;if(e.key==='Enter')commitRename(e.target);if(e.key==='Escape'){editingId=null;renderList()}});
 $('#list').addEventListener('focusout',e=>{if(e.target.matches('[data-rename]')&&editingId)commitRename(e.target)});
 $('#q').addEventListener('input',e=>{query=e.target.value;renderList()});
-function fadeThread(){const t=$('#thread');t.classList.remove('sw');void t.offsetWidth;t.classList.add('sw')}
+function fadeThread(){const t=$('#thread');t.classList.remove('swap');void t.offsetWidth;t.classList.add('swap')}
 function openConvo(id){navPush({t:'chat',id});const same=S.currentId===id;if(!same)inlineEdit=null;if(!same&&editTarget)cancelEdit();hideHub();S.currentId=id;save();render();if(!same)fadeThread();closeSideMobile();focusInput()}
 function newChat(){navPush({t:'new'});if(editTarget)cancelEdit();hideHub();S.currentId=null;save();render();closeSideMobile();focusInput()}
 function closeSideMobile(){$('#app').classList.remove('side-open')}
@@ -1250,7 +1264,7 @@ function render(){renderList();renderThread();updateComposer()}
 function renderThread(){
   const c=current();
   $('main').classList.toggle('empty',!c||!c.messages.length);
-  $('#title').textContent=c?c.title:'';input.placeholder=c&&c.messages.length?'Reply':'How can I help you today?';{const pj=c&&c.projectId&&set.projects.find(p=>p.id===c.projectId);$('#crumb').innerHTML=pj?`<button data-crumb>${esc(pj.name)}</button><i>/</i>`:''}paintActBtn();
+  $('#title').textContent=c?c.title:'';input.placeholder=c&&c.messages.length?'Reply':'How can I help you today?';autosize();{const pj=c&&c.projectId&&set.projects.find(p=>p.id===c.projectId);$('#crumb').innerHTML=pj?`<button data-crumb>${esc(pj.name)}</button><i>/</i>`:''}paintActBtn();
   $('#greet').textContent=greeting();
   $('#heroModels').hidden=!(connOk&&!models.length);
   $('#sub').textContent=!connOk?'Waiting for Ollama…':!models.length?'No models installed yet. Get one to start chatting.':`Chatting with ${shortName(set.model)}, privately on your PC`;
@@ -1311,7 +1325,7 @@ function aiInner(m,last){
     const secs=m.thinkMs?` for ${Math.max(1,Math.round(m.thinkMs/1000))}s`:'';
     h+=`<details class="think" data-tid="${m.id}"${live||openThink.has(m.id)?' open':''}><summary>${live?'<span class="pulse"></span>Thinking…':'Thought'+secs}</summary><div class="md">${md(m.thinking)}</div></details>`;
   }
-  if(m.content){mdCtx={mid:m.id,n:0,streaming:!!m.streaming};try{h+=`<div class="md body${m.streaming&&!(m.calls||[]).some(k=>k.status==='running')?' live':''}">${md(m.content)}</div>`}finally{mdCtx=null}}
+  if(m.content){mdCtx={mid:m.id,n:0,streaming:!!m.streaming};try{h+=`${''}<div class="md body${m.streaming&&!(m.calls||[]).some(k=>k.status==='running')?' live':''}">${md(fixRefs(m.content,m))}</div>`}finally{mdCtx=null}}
   if(m.gen)h+=`<div class="uimgs" style="justify-content:flex-start;max-width:100%">${m.gen.map(u=>`<a href="${u}" download="jai-image.png" title="Download"><img src="${u}" style="height:auto;max-height:420px" alt="Generated image"></a>`).join('')}</div>`;
   (m.calls||[]).forEach(k=>h+=toolHtml(k));
   if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.progress!=null?`<em>Generating image… ${m.progress}%</em>`:m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:''}</div>`;
@@ -1450,7 +1464,16 @@ $('#paneDl').addEventListener('click',()=>{const n=paneName||'preview.'+extFor(p
 
 /* ================= composer ================= */
 const input=$('#input');
-function autosize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,innerHeight*.4)+'px'}
+// Source markers some models write ([REF]2[/REF], [REF]1,3[/REF], 【2†source】) become links
+// to the matching web_search result of the same turn, shown as the site's name.
+function fixRefs(text,m){
+  if(!/\[REF\]|【\d/.test(text))return text;
+  const c=current(),ms=c?c.messages:[],i=ms.indexOf(m);let j=i;while(j>0&&ms[j-1].role!=='user')j--;
+  const urls=[];for(const x of ms.slice(j,i+1))for(const k of x.calls||[]){const r=String(k.result||'');
+    if(k.fname==='web_search'||k.tool==='web_search')for(const mm of r.matchAll(/^\s*(\d+)\.\s.*\n\s*(https?:\/\/\S+)/gm))urls[+mm[1]]=mm[2]}
+  const link=n=>{const u=urls[+n];if(!u)return '';let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch{}return ` [${h||'source'}](${u})`};
+  return text.replace(/\s*\[REF\]([\d,\s]+)\[\/REF\]/g,(_,ns)=>ns.split(',').map(n=>link(n.trim())).join('')).replace(/\s*【(\d+)[^】]*】/g,(_,n)=>link(n))}
+function autosize(){const ph=input.placeholder;if(!input.value)input.placeholder='';input.style.height='auto';input.style.height=Math.min(input.scrollHeight,innerHeight*.4)+'px';input.placeholder=ph}
 function updateComposer(){
   const c=current(),busy=c&&running.has(c.id),b=$('#send');
   const typed=!!(input.value.trim()||pending.length),stopMode=busy&&!typed;renderQueue();
@@ -1880,7 +1903,9 @@ function systemPrompt(toolDefs,c){
   if(toolDefs.length){
     const n=toolDefs.map(t=>t.function.name);
     let g='You can call tools. Only call one when it clearly helps; answer directly otherwise.';
-    if(n.includes('web_search'))g+=' For anything current, time-sensitive, or that you are not sure about, use web_search, then fetch_url on the best 1-3 results, and cite the source links in your answer.';
+    if(n.includes('web_search'))g+=' For anything current, time-sensitive, or that you are not sure about, use web_search, then fetch_url on the best 1-3 results, and cite sources inline as Markdown links with the site name, like [CoinMarketCap](https://coinmarketcap.com/...). Never use [1] or [REF] markers.';
+    if(n.includes('run_python'))g+=' When the user asks you to run, test or check code, or the answer depends on running it, call run_python (run_javascript for JavaScript) and report the real output.';
+    g+=' Never present output, results or facts as coming from a tool unless you actually called it.';
     if(n.includes('screenshot'))g+=' You can see and control this PC: take a screenshot first, act with pc_click, pc_type or pc_key, then take another screenshot to check. Coordinates are measured in the latest screenshot. Never type passwords or payment details.';
     if(n.includes('save_skill'))g+=' When you finish a multi-step task and found a method worth reusing, save it with save_skill.';
     if(n.includes('ask_user'))g+=' When you would offer the user a few choices to pick from, call ask_user with those options instead of writing them as a list, and wait for the answer. Do not use it for things you can decide or find out yourself.';
@@ -2068,6 +2093,7 @@ async function generate(c,depth=0,flags={}){
   if(!set.numCtx||set.numCtx==='auto'){const sys=body.messages[0].content.length/3.2,est=(msgChars(body.messages)+(toolDefs.length?JSON.stringify(toolDefs).length:0))/3.3+700,cap=ctxMax(model);while(body.options.num_ctx<65536&&sys>body.options.num_ctx*.55)body.options.num_ctx*=2;while(body.options.num_ctx<cap&&est>body.options.num_ctx*.8)body.options.num_ctx*=2;if(wsRoot(c)&&body.options.num_ctx<16384)body.options.num_ctx=16384}
   body.options.num_ctx=pickCtx(model,body.options.num_ctx);lastCtx[model]=body.options.num_ctx;
   body.messages=fitMsgs(c,m,toolDefs,body.options.num_ctx);
+  if(flags.runNow){flags={...flags,runNow:false};const py=/```(python|py)\b/i.test(([...c.messages].reverse().find(x=>x.role==='assistant'&&x.content)||{}).content||'')||!toolDefs.some(t=>t.function.name==='run_javascript');body.messages.push({role:'system',content:`The user asked you to run the code, and it has not been run yet. Call ${py?'run_python':'run_javascript'} now with the code, then report the real output. Do not write the expected output yourself.`})}
   if(flags.contNow){flags={...flags,contNow:false};body.messages.push({role:'system',content:'You said what you would do next but did not do it. Do that step now by calling the right tool. Do not announce it again. When every step of the plan is finished, give the final answer.'})}
   if(flags.empty){body.messages.push({role:'system',content:'Now write your reply to the user, based on the conversation and any tool results above. Do not leave the reply empty.'});body.options.temperature=Math.max(body.options.temperature||0,.7)}
   if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
@@ -2120,6 +2146,11 @@ async function generate(c,depth=0,flags={}){
     const tail=m.content.trim().slice(-260),open=(c.todos||[]).some(x=>x.status!=='done'),hadTools=c.messages.slice(-6).some(x=>x.role==='assistant'&&x.calls&&x.calls.length);
     if((open||hadTools)&&/\b(let me|i'?ll|i will|i am going to|i'm going to|next,? i|now i|now let'?s|going to|proceeding to|starting with)\b[^.?!]{0,160}[.:…]?\s*$/i.test(tail)&&!/\?\s*$/.test(tail)){
       delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,cont:(flags.cont||0)+1,contNow:true})}}
+  // Asked to run or test code, but the reply only shows code that was never run: have it run it (at most twice a turn).
+  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.runN||0)<2&&S.convos.includes(c)&&!running.has(c.id)&&toolDefs.some(t=>/^run_(python|javascript)$/.test(t.function.name))){
+    const u=[...c.messages].reverse().find(x=>x.role==='user'),ut=(u&&u.content)||'';
+    if(/\b(run|execute|test|try)\b/i.test(ut)&&/\b(it|this|that|code|script|function|program|them)\b/i.test(ut)&&/```(python|py|javascript|js)\b/i.test(m.content)){
+      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,runN:(flags.runN||0)+1,runNow:true})}}
   if(!m.content.trim()&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length))m.error=m.thinking?'The model only thought and wrote no answer. Try again, turn off Think, or switch models.':'The model returned an empty reply. Try again, or switch models.';
   c.updated=Date.now();save();
   if(S.currentId===c.id)paintMsg(m);
@@ -2186,7 +2217,7 @@ async function pollPs(){
 }
 $('#retryConn').addEventListener('click',checkConn);
 setInterval(()=>fetch('/ping').catch(()=>{}),10000);fetch('/ping').catch(()=>{});
-async function loadInfo(){try{info=await api('/jai/info')}catch{}if(!info.python)set.tools.python=false;updateComposer()}
+async function loadInfo(){try{info=await api('/jai/info')}catch{}if(!info.python)set.tools.python=false;else if(!set.pyV2){set.tools.python=true;set.pyV2=1;save()}updateComposer()}
 async function loadMCP(body){
   mcpLoading=true;
   try{const j=body===undefined?await api('/jai/mcp'):await (await fetch('/jai/mcp',{method:'POST',body})).json();
@@ -2929,7 +2960,7 @@ $('#hdrNew').addEventListener('click',newChat);
 $('#sideOpen').addEventListener('click',()=>{const a=$('#app');if(mobile())a.classList.toggle('side-open');else{a.classList.toggle('side-rail');S.sideHidden=a.classList.contains('side-rail');save()}});
 $('#sideClose').addEventListener('click',()=>{const a=$('#app');if(mobile())a.classList.remove('side-open');else{a.classList.add('side-rail');S.sideHidden=true;save()}});
 $('#scrim').addEventListener('click',closeSideMobile);
-$('#exportBtn').addEventListener('click',()=>{
+function exportChatMd(){
   const c=current();if(!c)return;
   let t=`# ${c.title}\n\n`;
   for(const m of c.messages){
@@ -2939,8 +2970,45 @@ $('#exportBtn').addEventListener('click',()=>{
     t+=`${m.content}${m.error?`\n\n_Error: ${m.error}_`:''}\n\n`;
   }
   download(c.title.replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+'.md',t,'text/markdown');
-});
+}
+$('#exportBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#dlMenu');if(!m.hidden){m.hidden=true;return}openDownloads()});
 
+
+/* ================= downloads: this chat's download history and files ================= */
+function logDownload(name,c){c=c||current();if(!c||!name)return;c.downloads=[{name:String(name).slice(0,140),ts:Date.now()},...(c.downloads||[]).filter(d=>d.name!==name)].slice(0,40);c.updated=c.updated||Date.now();save()}
+document.addEventListener('click',e=>{const a=e.target.closest('#thread a[download]');if(a)logDownload(a.getAttribute('download')||'download')},true);
+function outName(o,i){const slug=t=>String(t||'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,60);
+  if(o.kind==='page')return (slug(o.title)||'page')+'.html';
+  if(o.kind==='code')return (o.name||((o.lang||'code')+'-'+(i+1)))+'.'+extFor(o.lang||'txt');
+  if(o.kind==='image')return 'jai-image-'+(i+1)+'.png';if(o.kind==='video')return 'jai-video-'+(i+1)+'.mp4';return slug(o.title)||'file'}
+function dlOutput(o,i){const n=outName(o,i);
+  if(o.kind==='image'||o.kind==='video'){const a=document.createElement('a');a.href=o.url;a.download=n;document.body.appendChild(a);a.click();a.remove();logDownload(n);return}
+  if(o.kind==='page'||o.kind==='code')download(n,o.code,o.kind==='page'?'text/html':'text/plain')}
+function agoShort(ts){const s=(Date.now()-ts)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+let dlOuts=[];
+function openDownloads(){const c=current(),m=$('#dlMenu');if(!c)return;dlOuts=chatOutputs(c);
+  const KI={page:I.globe,code:I.code,image:I.palette,video:I.palette,file:I.file};
+  const outs=dlOuts.map((o,i)=>({o,i,name:outName(o,i)}));
+  const saved=c.messages.flatMap(x=>(x.calls||[]).filter(k=>(k.tool==='download_file'||k.fname==='download_file')&&k.status==='done').map(k=>String(k.args&&k.args.path||'file')));
+  const mdName=c.title.replace(/[\\/:*?"<>|]+/g,'').slice(0,60)+'.md',hist=(c.downloads||[]).map(d=>({...d,hit:outs.find(x=>x.name===d.name),md:d.name===mdName}));
+  let h=`<div class="dl-h">Downloads<small>this chat</small></div>`;
+  if(hist.length)h+=`<div class="dl-s">Downloaded</div>`+hist.map((d,j)=>`<button class="dl-r${d.hit||d.md?'':' gone'}" data-dlh="${j}" title="${d.hit||d.md?'Download again':'Not available to download again'}">${d.hit?KI[d.hit.o.kind]||I.file:d.md?I.file:I.download}<span>${esc(d.name)}</span><small>${agoShort(d.ts)}</small></button>`).join('');
+  const downloadable=outs.filter(x=>x.o.kind!=='file');
+  if(downloadable.length)h+=`<div class="dl-s">Files from this chat</div>`+downloadable.map(x=>`<button class="dl-r" data-dlo="${x.i}" title="Download ${esc(x.name)}">${KI[x.o.kind]||I.file}<span>${esc(x.name)}</span><i>${I.download}</i></button>`).join('');
+  const onPc=[...outs.filter(x=>x.o.kind==='file').map(x=>x.o.title+(x.o.note?` · ${x.o.note}`:'')),...saved];
+  if(onPc.length)h+=`<div class="dl-s">Saved on your PC</div>`+onPc.map(t=>`<div class="dl-r info">${I.file}<span title="${esc(t)}">${esc(t)}</span></div>`).join('');
+  if(!hist.length&&!downloadable.length&&!onPc.length)h+=`<p class="dl-none">Nothing to download yet. Pages, code, images and files from this chat show up here.</p>`;
+  h+=`<hr><button class="dl-r" data-dlx="md">${I.download}<span>Export chat as Markdown</span></button>`;
+  m.innerHTML=h;m.hidden=false;const r=$('#exportBtn').getBoundingClientRect(),w=m.offsetWidth;
+  m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';m.style.top=(r.bottom+6)+'px';
+  m._hist=hist;m._outs=outs}
+$('#dlMenu').addEventListener('click',e=>{e.stopPropagation();const m=$('#dlMenu'),b=e.target.closest('button');if(!b)return;
+  if(b.dataset.dlx==='md'){m.hidden=true;exportChatMd();return}
+  if(b.dataset.dlo!=null){const x=m._outs.find(x=>x.i===+b.dataset.dlo);if(x)dlOutput(x.o,x.i);openDownloads();return}
+  if(b.dataset.dlh!=null){const d=m._hist[+b.dataset.dlh];if(d&&d.hit){dlOutput(d.hit.o,d.hit.i);openDownloads()}else if(d&&d.md){exportChatMd();openDownloads()}else toast('That download can’t be made again from here')}});
+document.addEventListener('click',e=>{if(!e.target.closest('#dlMenu')&&!e.target.closest('#exportBtn'))$('#dlMenu').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#dlMenu').hidden=true});
+$('#exportBtn').title='Downloads';
 document.querySelectorAll('.navbtn').forEach(b=>b.title=b.textContent.trim());
 applyAppearance();
 if(S.sideHidden&&!mobile())$('#app').classList.add('side-rail');
