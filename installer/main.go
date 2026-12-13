@@ -361,7 +361,11 @@ func install(silent bool) {
 			installOllama()
 		}
 		ensureOllamaRunning()
-		launch(exe)
+		if strings.Contains(strings.ToLower(strings.Join(os.Args[1:], " ")), "/background") {
+			exec.Command(exe, "--background").Start() // it was running in the tray: keep it there
+		} else {
+			launch(exe)
+		}
 		return
 	}
 	msg := "J.AI " + version + " is installed. You'll find it in the Start menu and on your desktop."

@@ -71,6 +71,17 @@ func tasksActive() bool {
 	return false
 }
 
+func tasksRunning() bool {
+	tkMu.Lock()
+	defer tkMu.Unlock()
+	for _, t := range tasks {
+		if t.Running {
+			return true
+		}
+	}
+	return false
+}
+
 func nextRun(t *task, from time.Time) int64 {
 	h, m := 9, 0
 	fmt.Sscanf(t.Time, "%d:%d", &h, &m)

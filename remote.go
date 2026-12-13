@@ -203,6 +203,7 @@ func remoteGate(app http.Handler, ollama http.Handler) http.Handler {
 				return
 			}
 			r.Header.Del("Authorization")
+			lastRemote.Store(time.Now().Unix())
 			ollama.ServeHTTP(w, r)
 			return
 		}
@@ -227,6 +228,7 @@ func remoteGate(app http.Handler, ollama http.Handler) http.Handler {
 			w.Write([]byte(`{"error":"not paired"}`))
 			return
 		}
+		lastRemote.Store(time.Now().Unix())
 		app.ServeHTTP(w, r)
 	})
 }

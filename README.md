@@ -58,7 +58,9 @@ Or run the portable `J.AI.exe` directly; it needs Ollama installed and running.
 Chats, memory, paired devices and MCP config are stored in `%APPDATA%\J.AI`.
 
 ## Updates
-J.AI checks this repo's latest release when it starts. If a newer version exists it offers **Update now**, downloads `J.AI-Setup.exe`, checks it against `SHA256SUMS.txt`, and installs it. Portable copies get a link to the download page instead.
+Every time J.AI opens it checks this repo's latest release first. If a newer version exists it downloads `J.AI-Setup.exe`, checks it against `SHA256SUMS.txt`, installs it and reopens, so you always start on the newest version (the window shows "Updating J.AI" meanwhile). A copy left running in the tray updates itself the same way when nobody is using it. Turn this off in Settings → About → Update automatically. A release that fails to install is not retried in a loop, and J.AI opens the current version instead.
+
+While the repository is private, GitHub only shows its releases to signed-in users: paste a fine-grained token with read-only access to the repository's Contents into Settings → About → GitHub token (it is kept in `%APPDATA%\J.AI\update.json` inside your Windows user folder and is only sent to GitHub). Portable copies get a link to the download page instead.
 
 ## Running and removing
 - Closing the window keeps J.AI in the system tray. Click the tray icon to reopen; right-click → **Quit** to close it fully.

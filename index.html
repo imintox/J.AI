@@ -695,6 +695,14 @@ dialog .dlg-h .iconbtn:focus-visible,.sq-top .iconbtn:focus-visible{outline:none
 #acctBtn:focus-visible{outline:none;background:var(--hover)}
 .cfoot .chip.lblc{width:auto;padding:0 7px}.cfoot .chip .lbl{display:inline!important}
 @media (max-width:700px){#hero h1{font-size:29px}#hero .logo{width:32px;height:32px}.cfoot{padding-left:4px}}
+#splash .sk-upd{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;animation:fade .3s ease both}
+#splash .sk-upd img{width:40px;height:40px;margin-bottom:8px}
+#splash .sk-upd b{font:600 15px var(--sans);color:var(--text)}
+#splash .sk-upd small{font-size:13.5px;color:var(--faint)}
+#splash .sk-bar{width:220px;height:3px;border-radius:2px;background:var(--skel,#2A2A2A);overflow:hidden;margin-top:12px}
+#splash .sk-bar i{display:block;height:100%;background:var(--text);border-radius:2px;transition:width .4s ease}
+#splash .sk-bar.busy i{width:35%!important;animation:skSlide 1.1s ease-in-out infinite}
+@keyframes skSlide{from{transform:translateX(-110%)}to{transform:translateX(320%)}}
 </style>
 <script>try{const s=(JSON.parse(localStorage.getItem('jai.v1'))||{}).settings||{},d=document.documentElement;d.dataset.skin=s.skinV2&&s.skin?s.skin:'claude';d.dataset.theme=s.theme==='light'||(s.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}catch(e){document.documentElement.dataset.skin='claude';document.documentElement.dataset.theme='dark'}</script>
 </head>
@@ -2689,7 +2697,9 @@ function renderSettings(){paintAcct();
   if(setTab==='about')h=`<h3>J.AI ${esc(info.version||'')}</h3><p class="desc">A private AI app for models running on your PC through Ollama. Nothing you type leaves your computer unless a tool (like web search) fetches something for you.</p>
     <div class="srow"><div class="sl"><b>GPU</b></div><span>${esc(info.gpu?.name||'Not detected')}${info.gpu?.vramMB?` · ${Math.round(info.gpu.vramMB/1024)} GB`:''}</span></div>
     <h3>System check</h3><div class="srvs">${[[connOk,'Ollama','Runs the AI models. Required.'],[!!(info.gpu&&info.gpu.name),'Graphics card',info.gpu&&info.gpu.name?`${info.gpu.name}, ${Math.round(info.gpu.vramMB/1024)} GB`:'Not detected. Models run on the CPU, which is slow.'],[models.length>0,'AI model',models.length?`${models.length} installed`:'None yet. Open Models to get one.'],[info.node,'Node.js','For most MCP connectors.'],[info.uv,'uv','For the Git and Time connectors.'],[info.python,'Python','For the Run Python tool.'],[info.git,'Git','For coding projects.'],[comfy.ok,'ComfyUI','Not running. Open Studio to install or connect it. Optional.']].map(([ok,n,t])=>`<div class="srv${ok?'':n==='ComfyUI'?' opt':' bad'}"><i></i><b>${n}</b><small>${ok&&!/installed|GB/.test(t)?'Ready':esc(t)}</small></div>`).join('')}</div><p class="desc" style="margin-top:8px">Missing something? Run the J.AI installer again and choose Yes at the system check, then reopen J.AI.</p>
-    ${info.remote?'':`<div class="srow"><div class="sl"><b>Updates</b><small>${!upd?'Checking…':upd.available?`Version ${esc(upd.latest)} is available.`:upd.latest?'You have the latest version.':esc(upd.note||'')} J.AI checks its GitHub releases page when it starts and verifies each download before installing.</small></div>${upd&&upd.available?'<button class="btn primary sm" data-act="updNow">Update now</button>':'<button class="btn sm" data-act="updCheck">Check now</button>'}</div>`}
+    ${info.remote?'':`<div class="srow"><div class="sl"><b>Updates</b><small>${!upd?'Checking…':upd.available?`Version ${esc(upd.latest)} is available.`:upd.latest?'You have the latest version.':esc(upd.note||'')} J.AI checks GitHub every time it opens and verifies each download before installing.</small></div>${upd&&upd.available?'<button class="btn primary sm" data-act="updNow">Update now</button>':'<button class="btn sm" data-act="updCheck">Check now</button>'}</div>
+      ${upd&&upd.canInstall?`<div class="srow"><div class="sl"><b>Update automatically</b><small>When J.AI opens, it installs a newer release first, then starts. A copy left in the tray updates itself when nobody is using it.</small></div><button class="sw${upd.auto!==false?' on':''}" data-act="updAuto" aria-label="Update automatically"></button></div>`:''}
+      <div class="srow"><div class="sl"><b>GitHub token</b><small>${upd&&upd.hasToken?'Saved on this PC and used only to read J.AI\'s releases.':'Only needed while the J.AI repository is private: a fine-grained token with read-only access to that repository\'s Contents.'}</small></div>${upd&&upd.hasToken?'<button class="btn sm" data-act="updTokDel">Remove</button>':'<input class="inp" id="updTok" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" style="width:190px"><button class="btn sm" data-act="updTokSave">Save</button>'}</div>`}
     ${info.tray?`<div class="srow"><div class="sl"><b>Running in the background</b><small>Closing this window keeps J.AI running in the system tray (the small icons by the clock), so phones and scheduled tasks keep working. Click the tray icon to reopen it. To close it fully, right-click the tray icon and choose Quit.</small></div><button class="btn sm danger" data-act="quitApp">Quit now</button></div>`:''}
     ${info.remote||info.os!=='windows'?'':`<h3>Installed with J.AI</h3><p class="desc">Remove the extras one by one. Each removal opens a window that shows what Windows is doing.</p><div id="instList">${instHtml()}</div>`}
     ${info.installed?`<div class="srow"><div class="sl"><b>Uninstall J.AI</b><small>Removes the app and its shortcuts. You choose whether to keep your chats. Also in the Start menu and in Windows Settings → Apps.</small></div><button class="btn sm danger" data-act="uninstall">Uninstall</button></div>`:''}
@@ -2726,6 +2736,9 @@ $('#setBody').addEventListener('click',async e=>{
   const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
   if(a==='updCheck'){e.target.closest('button').textContent='Checking…';await checkUpdate(true);return}
   if(a==='updNow'){doUpdate(e.target.closest('button'));return}
+  if(a==='updAuto'){upd=await api('/jai/update?prefs=1',{auto:!(upd&&upd.auto!==false)});renderSettings();return}
+  if(a==='updTokSave'){const v=($('#updTok')?.value||'').trim();if(!v)return;upd=await api('/jai/update?prefs=1',{token:v});toast(upd.latest?`Token saved. Latest release: ${upd.latest}`:(upd.note||'Token saved'));renderSettings();checkUpdate();return}
+  if(a==='updTokDel'){upd=await api('/jai/update?prefs=1',{token:''});renderSettings();return}
   if(a==='accentReset'){set.accent='';save();applyAppearance();renderSettings();return}
   if(a==='bdRemove'){set.backdrop='';save();applyAppearance();renderSettings();return}
   if(a==='bdPick'){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const r=new FileReader();r.onload=async()=>{set.backdrop=await new Promise(res=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res('');im.src=r.result});if(!set.backdrop)toast('That image could not be read');save();applyAppearance();renderSettings()};r.readAsDataURL(f.files[0])};f.click();return}
@@ -2858,10 +2871,24 @@ document.querySelectorAll('.navbtn').forEach(b=>b.title=b.textContent.trim());
 applyAppearance();
 if(S.sideHidden&&!mobile())$('#app').classList.add('side-rail');
 render();
-const splashAt=Date.now();let splashDone=false;
-function hideSplash(){if(splashDone)return;splashDone=true;$('#splash').classList.add('hide');$('#app').classList.add('boot');setTimeout(()=>$('#app').classList.remove('boot'),600);focusInput()}
+const splashAt=Date.now();
+// When J.AI opens it first installs a newer release from GitHub, if there is one.
+// The installer closes this copy and opens the new one, so this screen stays up until then.
+async function waitAutoUpdate(){const t0=Date.now(),nap=ms=>new Promise(r=>setTimeout(r,ms));
+  for(;;){let a;try{a=await api('/jai/update?auto=1')}catch{updatingNow=false;return}
+    if(!a||a.error||a.state==='idle'||!a.state){if(updatingNow){updatingNow=false;showUpdating(null)}return}
+    if(a.state==='checking'){if(Date.now()-t0>10000)return;await nap(200);continue}
+    updatingNow=true;showUpdating(a);
+    if(Date.now()-t0>240000){updatingNow=false;showUpdating(null);toast("The update didn't finish. J.AI opened the current version.");return}
+    await nap(400)}}
+function showUpdating(a){const m=$('#splash .sk-main');if(!m)return;
+  if(!a){m.innerHTML='<i class="sk-spin"></i>';return}
+  const pct=a.total>0?Math.min(100,Math.round(a.got*100/a.total)):0,inst=a.state==='installing';
+  m.innerHTML=`<div class="sk-upd"><img src="${LOGO}" alt=""><b>Updating J.AI</b><small>${inst?`Installing version ${esc(a.version)}. J.AI reopens by itself.`:`Downloading version ${esc(a.version)}${a.total>0?` · ${pct}%`:'…'}`}</small><div class="sk-bar${inst||!a.total?' busy':''}"><i style="width:${inst?100:pct}%"></i></div></div>`}let splashDone=false;
+let updatingNow=false;
+function hideSplash(){if(splashDone||updatingNow)return;splashDone=true;$('#splash').classList.add('hide');$('#app').classList.add('boot');setTimeout(()=>$('#app').classList.remove('boot'),600);focusInput()}
 setTimeout(hideSplash,8000); // never leave the loading screen up if Ollama or sync hangs
-Promise.all([loadInfo().then(()=>{loadPc();return checkConn()}),startSync()]).finally(()=>setTimeout(hideSplash,Math.max(0,350-(Date.now()-splashAt))));
+Promise.all([loadInfo().then(()=>{loadPc();return checkConn()}),startSync(),waitAutoUpdate()]).finally(()=>setTimeout(hideSplash,Math.max(0,350-(Date.now()-splashAt))));
 loadMCP();loadComfy();setTimeout(checkUpdate,3000);setInterval(checkUpdate,6*3600*1000);setInterval(()=>{if(!document.hidden)loadComfy()},30000);
 </script>
 </body>

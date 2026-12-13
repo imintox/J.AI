@@ -300,6 +300,9 @@ func main() {
 	loadState()
 	loadRemote()
 	loadTasks()
+	loadUpdPrefs()
+	startAutoUpdate(background) // the window waits for this before it can be used
+	go idleUpdate()
 	go stateSaver()
 	go taskLoop()
 	go browserReaper()
