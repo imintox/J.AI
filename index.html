@@ -1086,7 +1086,7 @@ async function readNDJSON(r,onObj){
 }
 function applyAppearance(){
   const th=set.theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):set.theme;
-  document.documentElement.dataset.theme=th;document.documentElement.dataset.skin=set.skin||'claude';
+  document.documentElement.dataset.theme=th;document.documentElement.dataset.skin=set.skin||'claude';if(window.jaiTitleBar)window.jaiTitleBar(th==='dark');
   const rs=document.documentElement.style;for(const k of ['--accent','--accent2','--accentbg','--accentbd'])rs.removeProperty(k);
   if(/^#[0-9a-f]{6}$/i.test(set.accent||'')){rs.setProperty('--accent',set.accent);rs.setProperty('--accent2',`color-mix(in srgb, ${set.accent} 72%, ${th==='light'?'black':'white'})`);rs.setProperty('--accentbg',`color-mix(in srgb, ${set.accent} 20%, var(--bg))`);rs.setProperty('--accentbd',`color-mix(in srgb, ${set.accent} 48%, var(--bg))`)}
   const mn=document.querySelector('main');if(mn){mn.classList.toggle('backdrop',!!set.backdrop);const d=Math.min(95,Math.max(0,+set.backdropDim||0));mn.style.backgroundImage=set.backdrop?`linear-gradient(color-mix(in srgb, var(--bg) ${d}%, transparent), color-mix(in srgb, var(--bg) ${d}%, transparent)), url("${set.backdrop}")`:''}document.documentElement.dataset.font=set.font;document.documentElement.dataset.size=set.size;

@@ -255,10 +255,28 @@ var showMu sync.Mutex
 func showWindow() {
 	showMu.Lock()
 	defer showMu.Unlock()
+	if focusNative() || requestNativeWindow() {
+		return
+	}
 	if !focusWindow() {
 		openWindow()
 		time.Sleep(1500 * time.Millisecond) // let the new window appear before the next request
 	}
+}
+
+// watchBrowser quits J.AI when its browser window closes and nothing else needs it
+// (only when there is no tray icon to keep it running).
+func watchBrowser(closed <-chan struct{}, tray bool) {
+	if closed == nil {
+		return
+	}
+	started := time.Now()
+	go func() {
+		<-closed
+		if !tray && time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
+			shutdown(0)
+		}
+	}()
 }
 
 // handOff runs in a second copy of J.AI: it asks the running copy to show its window, then exits.
@@ -316,24 +334,31 @@ func main() {
 	}
 
 	tray := startTray(func() { showWindow() }, func() { shutdown(0) })
-	var browserExited <-chan struct{}
-	if !background {
-		browserExited = openWindow()
-	}
-	started := time.Now()
-	for {
-		select {
-		case <-browserExited:
-			// Our own app window closed (it ran for a while, so it wasn't a hand-off).
-			if !tray && time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
-				shutdown(0)
-			}
-			browserExited = nil
-		case <-time.After(5 * time.Second):
-		}
+	go func() {
 		// Keep running for phones while Phone & API access is on; otherwise quit once
 		// no window has pinged for a while.
-		if !tray && !remoteEnabled() && !tasksActive() && time.Now().Unix()-lastPing.Load() > 150 {
+		for range time.Tick(5 * time.Second) {
+			if !tray && !remoteEnabled() && !tasksActive() && time.Now().Unix()-lastPing.Load() > 150 {
+				shutdown(0)
+			}
+		}
+	}()
+	if !background && !requestNativeWindow() {
+		watchBrowser(openWindow(), tray)
+	}
+	// The main thread shows the native app window whenever one is asked for (on launch,
+	// from the tray, or when J.AI is opened again). It returns here when it is closed.
+	for range wvShow {
+		select { // several requests while it was starting are one window
+		case <-wvShow:
+		default:
+		}
+		started := time.Now()
+		if !runNativeWindow() {
+			watchBrowser(openWindow(), tray) // WebView2 isn't available: use the browser window
+			continue
+		}
+		if !tray && time.Since(started) > 8*time.Second && !remoteEnabled() && !tasksActive() {
 			shutdown(0)
 		}
 	}

@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $env:GOOS = "windows"; $env:GOARCH = "amd64"
 New-Item -ItemType Directory -Force dist, installer\payload | Out-Null
+go mod tidy  # fetches the WebView2 window library the first time
 go build -trimpath -ldflags "-H windowsgui -s -w" -o dist\J.AI.exe .
 Copy-Item dist\J.AI.exe installer\payload\J.AI.exe -Force
 Push-Location installer

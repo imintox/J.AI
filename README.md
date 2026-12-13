@@ -94,6 +94,6 @@ This writes `dist\J.AI.exe` and `dist\J.AI-Setup.exe`.
 The icon is embedded from `rsrc_windows_amd64.syso`. To regenerate it from PNGs, see `tools/icongen`.
 
 ## How it works
-`J.AI.exe` serves the UI (`index.html`, embedded) on `127.0.0.1:47811`, relays a small allowlist of Ollama API calls (so no CORS setup is needed), runs built-in tools and MCP servers, and opens the UI in an app window. Requests from other websites are rejected.
+`J.AI.exe` serves the UI (`index.html`, embedded) on `127.0.0.1:47811`, relays a small allowlist of Ollama API calls (so no CORS setup is needed), runs built-in tools and MCP servers, and shows the UI in its own native window through WebView2, the web engine built into Windows 10 and 11 (if WebView2 is missing it falls back to an Edge or Chrome app window). Links to other websites open in your default browser. Requests from other websites are rejected.
 
 PDF reading uses [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), bundled in `assets/lib`.

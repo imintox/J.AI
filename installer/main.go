@@ -209,7 +209,7 @@ func closeApp() {
 		}
 	}
 	// Close the app window too, so an old page is not left open against the new version.
-	powershell(`Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" | Where-Object { ($_.CommandLine -like '*\J.AI\window*' -or $_.CommandLine -like '*\J.AI\browser*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`)
+	powershell(`Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe' OR Name='msedgewebview2.exe'" | Where-Object { ($_.CommandLine -like '*\J.AI\window*' -or $_.CommandLine -like '*\J.AI\browser*' -or $_.CommandLine -like '*\J.AI\webview*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`)
 	run("taskkill.exe", "/IM", "J.AI.exe", "/F")
 	run("taskkill.exe", "/IM", "Lantern.exe", "/F")
 	time.Sleep(600 * time.Millisecond)

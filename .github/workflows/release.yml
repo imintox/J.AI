@@ -26,6 +26,7 @@ jobs:
           GOARCH: amd64
         run: |
           mkdir -p dist installer/payload
+          go mod tidy
           go build -trimpath -ldflags "-H windowsgui -s -w" -o dist/J.AI.exe .
           cp dist/J.AI.exe installer/payload/J.AI.exe
           (cd installer && go build -trimpath -ldflags "-H windowsgui -s -w" -o ../dist/J.AI-Setup.exe .)
