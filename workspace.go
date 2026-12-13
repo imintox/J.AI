@@ -64,6 +64,17 @@ func wsResolve(root, rel string) (string, string, error) {
 func isText(b []byte) bool {
 	if len(b) > 4096 {
 		b = b[:4096]
+		// don't let a character cut in half at the 4 KB mark make the file look binary
+		if n := len(b); n > 0 {
+			for k := 1; k <= utf8.UTFMax && k <= n; k++ {
+				if utf8.RuneStart(b[n-k]) {
+					if !utf8.FullRune(b[n-k:]) {
+						b = b[:n-k]
+					}
+					break
+				}
+			}
+		}
 	}
 	return !strings.ContainsRune(string(b), 0) && utf8.Valid(b) || len(b) == 0
 }

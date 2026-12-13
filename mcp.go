@@ -10,11 +10,13 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -25,6 +27,8 @@ type mcpServerCfg struct {
 	Args     []string          `json:"args"`
 	Env      map[string]string `json:"env"`
 	Disabled bool              `json:"disabled"`
+	URL      string            `json:"url"`     // remote (Streamable HTTP) server
+	Headers  map[string]string `json:"headers"` // e.g. {"Authorization": "Bearer ..."}
 }
 type mcpConfig struct {
 	MCPServers map[string]mcpServerCfg `json:"mcpServers"`
@@ -76,9 +80,131 @@ type mcpConn struct {
 	waiters sync.Map
 	dead    chan struct{}
 	stderr  tailBuf
+	cfg     mcpServerCfg
+	// remote servers
+	url     string
+	headers map[string]string
+	session string
+	smu     sync.Mutex
 }
 
+// alive reports whether calls can be sent: a local server's process is still running,
+// or the server is remote.
+func (c *mcpConn) alive() bool {
+	if c.url != "" {
+		return c.Err == ""
+	}
+	if c.cmd == nil {
+		return false
+	}
+	select {
+	case <-c.dead:
+		return false
+	default:
+		return true
+	}
+}
+
+var mcpHTTP = &http.Client{Timeout: 3 * time.Minute}
+
+// post sends one JSON-RPC message to a remote server and, for requests, returns the
+// matching response, which may come as plain JSON or as an event stream.
+func (c *mcpConn) post(msg map[string]any, wantID string) (rpcMsg, error) {
+	b, _ := json.Marshal(msg)
+	req, err := http.NewRequest("POST", c.url, bytes.NewReader(b))
+	if err != nil {
+		return rpcMsg{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
+	for k, v := range c.headers {
+		req.Header.Set(k, v)
+	}
+	c.smu.Lock()
+	if c.session != "" {
+		req.Header.Set("Mcp-Session-Id", c.session)
+	}
+	c.smu.Unlock()
+	resp, err := mcpHTTP.Do(req)
+	if err != nil {
+		return rpcMsg{}, err
+	}
+	defer resp.Body.Close()
+	if sid := resp.Header.Get("Mcp-Session-Id"); sid != "" {
+		c.smu.Lock()
+		c.session = sid
+		c.smu.Unlock()
+	}
+	if resp.StatusCode == http.StatusAccepted || wantID == "" {
+		return rpcMsg{}, nil
+	}
+	if resp.StatusCode == 401 || resp.StatusCode == 403 {
+		return rpcMsg{}, errors.New("the server refused the sign-in (check the token in \"headers\")")
+	}
+	if resp.StatusCode == 404 && c.session != "" {
+		c.smu.Lock()
+		c.session = ""
+		c.smu.Unlock()
+		return rpcMsg{}, errSessionGone
+	}
+	if resp.StatusCode >= 400 {
+		t, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
+		return rpcMsg{}, errors.New("HTTP " + strconv.Itoa(resp.StatusCode) + " " + string(bytes.TrimSpace(t)))
+	}
+	match := func(line []byte) (rpcMsg, bool) {
+		var m rpcMsg
+		if json.Unmarshal(line, &m) == nil && string(bytes.Trim(m.ID, `"`)) == wantID && m.Method == "" {
+			return m, true
+		}
+		return m, false
+	}
+	if !strings.Contains(resp.Header.Get("Content-Type"), "event-stream") {
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+		if m, ok := match(raw); ok {
+			return m, nil
+		}
+		var batch []json.RawMessage
+		if json.Unmarshal(raw, &batch) == nil {
+			for _, x := range batch {
+				if m, ok := match(x); ok {
+					return m, nil
+				}
+			}
+		}
+		return rpcMsg{}, errors.New("the server sent an unexpected reply")
+	}
+	br := bufio.NewReaderSize(resp.Body, 1<<20)
+	var data []byte
+	for {
+		line, err := br.ReadBytes('\n')
+		t := bytes.TrimRight(line, "\r\n")
+		switch {
+		case bytes.HasPrefix(t, []byte("data:")):
+			data = append(data, bytes.TrimPrefix(bytes.TrimPrefix(t, []byte("data:")), []byte(" "))...)
+		case len(t) == 0 && len(data) > 0: // end of one event
+			if m, ok := match(data); ok {
+				return m, nil
+			}
+			data = data[:0]
+		}
+		if err != nil {
+			if m, ok := match(data); ok {
+				return m, nil
+			}
+			return rpcMsg{}, errors.New("the server closed the stream without a reply")
+		}
+	}
+}
+
+var errSessionGone = errors.New("session expired")
+
 func (c *mcpConn) send(v any) error {
+	if c.url != "" {
+		m, _ := v.(map[string]any)
+		_, err := c.post(m, "")
+		return err
+	}
 	b, _ := json.Marshal(v)
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
@@ -88,6 +214,16 @@ func (c *mcpConn) send(v any) error {
 
 func (c *mcpConn) request(method string, params any, timeout time.Duration) (json.RawMessage, error) {
 	id := c.next.Add(1)
+	if c.url != "" {
+		m, err := c.post(map[string]any{"jsonrpc": "2.0", "id": id, "method": method, "params": params}, strconv.FormatInt(id, 10))
+		if err != nil {
+			return nil, err
+		}
+		if m.Error != nil {
+			return nil, errors.New(m.Error.Message)
+		}
+		return m.Result, nil
+	}
 	ch := make(chan rpcMsg, 1)
 	key := strconv.FormatInt(id, 10)
 	c.waiters.Store(key, ch)
@@ -139,9 +275,18 @@ func (c *mcpConn) readLoop(r io.Reader) {
 }
 
 func startMCP(name string, s mcpServerCfg) *mcpConn {
-	c := &mcpConn{Name: name, Tools: []mcpTool{}, dead: make(chan struct{})}
+	c := &mcpConn{Name: name, Tools: []mcpTool{}, dead: make(chan struct{}), cfg: s}
+	if s.URL != "" {
+		u, err := url.Parse(s.URL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			c.Err = "\"url\" must start with https://"
+			return c
+		}
+		c.url, c.headers = s.URL, s.Headers
+		return c.handshake(90 * time.Second)
+	}
 	if s.Command == "" {
-		c.Err = "missing \"command\""
+		c.Err = "missing \"command\" (or \"url\" for a remote server)"
 		return c
 	}
 	cmd := exec.Command(s.Command, s.Args...)
@@ -160,17 +305,23 @@ func startMCP(name string, s mcpServerCfg) *mcpConn {
 	c.cmd, c.stdin = cmd, stdin
 	go c.readLoop(stdout)
 	go func() { cmd.Wait(); close(c.dead) }()
+	return c.handshake(90 * time.Second) // npx may need to download the server first
+}
 
+// handshake initializes the session and lists the server's tools.
+func (c *mcpConn) handshake(timeout time.Duration) *mcpConn {
+	c.Err = ""
 	_, err := c.request("initialize", map[string]any{
 		"protocolVersion": "2025-06-18",
 		"capabilities":    map[string]any{},
 		"clientInfo":      map[string]any{"name": "J.AI", "version": "1.0"},
-	}, 90*time.Second) // npx may need to download the server first
+	}, timeout)
 	if err != nil {
 		c.Err = err.Error()
-		killTree(cmd)
+		killTree(c.cmd)
 		return c
 	}
+	c.Tools = []mcpTool{}
 	c.send(map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
 	cursor := ""
 	for i := 0; i < 20; i++ {
@@ -301,15 +452,30 @@ func mcpCallHandler(w http.ResponseWriter, r *http.Request) {
 	mcpEnsure()
 	mcpMu.Lock()
 	c := mcpConns[req.Server]
+	if c != nil && !c.alive() && (c.url != "" || c.cmd != nil) {
+		// the server stopped (crashed, or a remote session ended): start it again once
+		c = startMCP(c.Name, c.cfg)
+		mcpConns[c.Name] = c
+	}
 	mcpMu.Unlock()
-	if c == nil || c.cmd == nil {
-		writeJSON(w, map[string]any{"error": "MCP server \"" + req.Server + "\" isn't running"})
+	if c == nil || !c.alive() {
+		msg := "MCP server \"" + req.Server + "\" isn't running"
+		if c != nil && c.Err != "" {
+			msg += ": " + c.Err
+		}
+		writeJSON(w, map[string]any{"error": msg})
 		return
 	}
 	if req.Arguments == nil {
 		req.Arguments = map[string]any{}
 	}
-	res, err := c.request("tools/call", map[string]any{"name": req.Tool, "arguments": req.Arguments}, 3*time.Minute)
+	params := map[string]any{"name": req.Tool, "arguments": req.Arguments}
+	res, err := c.request("tools/call", params, 3*time.Minute)
+	if err == errSessionGone { // remote server forgot our session: sign in again and retry
+		if c.handshake(30*time.Second).Err == "" {
+			res, err = c.request("tools/call", params, 3*time.Minute)
+		}
+	}
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})
 		return

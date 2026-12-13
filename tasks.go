@@ -323,6 +323,10 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 				errMsg = "Pick a date and time."
 				break
 			}
+			if n.Kind == "once" && n.At < time.Now().Add(-time.Minute).Unix() {
+				errMsg = "That time has already passed. Pick a time in the future."
+				break
+			}
 			if len(tasks) >= 50 {
 				errMsg = "Too many tasks."
 				break
@@ -333,7 +337,10 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		case "toggle":
 			if t := findTask(req.ID); t != nil {
 				t.Enabled = !t.Enabled
-				if t.Enabled {
+				if t.Enabled && t.Kind == "once" && t.At <= time.Now().Unix() {
+					t.Enabled = false // its time has passed: it would run right away
+					errMsg = "That time has passed. Delete this task and make a new one."
+				} else if t.Enabled {
 					t.NextRun = nextRun(t, time.Now())
 				}
 			}

@@ -58,6 +58,11 @@ func trusted(r *http.Request) bool {
 	if o := r.Header.Get("Origin"); o != "" && o != "http://"+addr && o != "http://localhost:"+port {
 		return false
 	}
+	// Browsers mark requests that other websites trigger (links, images, forms), even
+	// ones without an Origin header.
+	if s := r.Header.Get("Sec-Fetch-Site"); s == "cross-site" || s == "same-site" {
+		return false
+	}
 	return true
 }
 

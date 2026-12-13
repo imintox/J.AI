@@ -20,14 +20,39 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
-const appVersion = "1.21.1"
+const appVersion = "1.22.0"
 
 const browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
 
-var webClient = &http.Client{Timeout: 20 * time.Second}
+// outTransport is used by every tool that fetches from the web. It refuses to connect
+// to this PC itself (loopback, 0.0.0.0) or link-local addresses after DNS lookup, so a
+// page can't steer a model into reading local services through a hostname that points
+// at 127.0.0.1, an odd IP spelling, or a redirect. Home-network addresses stay allowed.
+var outTransport = func() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: func(network, address string, _ syscall.RawConn) error {
+		host, _, _ := net.SplitHostPort(address)
+		if selfIP(net.ParseIP(host)) {
+			if os.Getenv("HTTP_PROXY") == "" && os.Getenv("HTTPS_PROXY") == "" { // a proxy decides for itself
+				return errors.New("connections to this computer itself are not allowed")
+			}
+		}
+		return nil
+	}}
+	t.DialContext = d.DialContext
+	return t
+}()
+
+// selfIP: addresses that reach this PC itself or link-local services.
+func selfIP(ip net.IP) bool {
+	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast())
+}
+
+var webClient = &http.Client{Timeout: 20 * time.Second, Transport: outTransport}
 
 func getPage(u string, limit int64) ([]byte, string, string, error) {
 	req, err := http.NewRequest("GET", u, nil)
@@ -231,7 +256,7 @@ func fetchURL(raw string) (string, error) {
 	}
 	const max = 14000
 	if len(text) > max {
-		text = text[:max] + "\n…[truncated]"
+		text = strings.ToValidUTF8(text[:max], "") + "\n…[truncated]"
 	}
 	return fmt.Sprintf("URL: %s\nTitle: %s\n\n%s", final, title, text), nil
 }
@@ -296,7 +321,7 @@ func httpRequest(method, raw string, headers map[string]string, body any) (strin
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	client := &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	client := &http.Client{Timeout: 30 * time.Second, Transport: outTransport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) >= 5 || blockedHost(r.URL.Hostname()) {
 			return errors.New("redirect blocked")
 		}

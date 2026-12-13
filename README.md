@@ -10,7 +10,7 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Model library: one-click installs grouped by task, live download progress, and a GPU fit check
 - Think toggle and response styles (Normal, Concise, Explanatory, Coding, Creative, Precise)
 - Built-in tools: web search and page reading, calculator, JavaScript sandbox, memory, Python (asks first)
-- MCP servers (stdio) using the standard mcpServers config format, with per-tool approval
+- MCP servers using the standard mcpServers config format, with per-tool approval: local (stdio) servers that restart by themselves if they crash, and remote servers by URL (`{"url": "https://…", "headers": {"Authorization": "Bearer …"}}`)
 - Images and text/code file attachments, voice input, read aloud
 - Phone access: pair your phone with a 6-digit code and chat from its browser on your home network; chats sync between devices
 - API for other apps: OpenAI-compatible endpoint protected by an API key
@@ -77,6 +77,8 @@ J.AI checks this repo's latest release when it starts. If a newer version exists
 - Phone & API access is off by default. When on, it listens on port `47812`, accepts private-network addresses only, and requires a paired device (one-time code, then a random token stored as a hash) or the API key.
 - Paired devices can't change PC settings, delete models, or run Python, web requests or MCP tools unless you allow it.
 - There is no TLS, so only use it on networks you trust (home Wi-Fi or Tailscale). Don't port-forward it to the internet.
+- Web tools (search, page reading, web requests, downloads) can't connect to the PC itself, even through a hostname or redirect that points back to it.
+- Chats are saved in `state.json` with a daily backup (`state.json.bak`). If the file is ever damaged, J.AI keeps it aside and restores the backup instead of starting empty.
 
 ## Build
 Requires Go 1.24+.

@@ -49,20 +49,41 @@ func dataDir() string {
 
 func statePath() string { return filepath.Join(dataDir(), "state.json") }
 
+func backupPath() string { return statePath() + ".bak" }
+
+func parseState(b []byte) *appState {
+	var s appState
+	if json.Unmarshal(b, &s) != nil {
+		return nil
+	}
+	if s.Convos == nil {
+		s.Convos = map[string]*convoRec{}
+	}
+	if s.Deleted == nil {
+		s.Deleted = map[string]int64{}
+	}
+	return &s
+}
+
+// loadState reads the chats. A damaged state.json is kept aside (never overwritten)
+// and the daily backup is used instead, so a bad write can't wipe every chat.
 func loadState() {
 	b, err := os.ReadFile(statePath())
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		return
 	}
-	var s appState
-	if json.Unmarshal(b, &s) == nil {
-		if s.Convos == nil {
-			s.Convos = map[string]*convoRec{}
+	if err == nil {
+		if s := parseState(b); s != nil {
+			st = s
+			return
 		}
-		if s.Deleted == nil {
-			s.Deleted = map[string]int64{}
+		os.Rename(statePath(), statePath()+".damaged-"+time.Now().Format("20060102-150405"))
+	}
+	if b, err := os.ReadFile(backupPath()); err == nil {
+		if s := parseState(b); s != nil {
+			st = s
+			stDirty = true
 		}
-		st = &s
 	}
 }
 
@@ -73,7 +94,11 @@ func stateSaver() {
 	}
 }
 
+var writeMu sync.Mutex // one writer at a time (the saver and shutdown can overlap)
+
 func flushState() {
+	writeMu.Lock()
+	defer writeMu.Unlock()
 	stMu.Lock()
 	if !stDirty {
 		stMu.Unlock()
@@ -86,10 +111,24 @@ func flushState() {
 		return
 	}
 	os.MkdirAll(dataDir(), 0o700)
-	tmp := statePath() + ".tmp"
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		os.Rename(tmp, statePath())
+	// Once a day, keep the last good copy as state.json.bak before replacing it.
+	if fi, err := os.Stat(backupPath()); err != nil || time.Since(fi.ModTime()) > 24*time.Hour {
+		if cur, err := os.ReadFile(statePath()); err == nil && parseState(cur) != nil {
+			if os.WriteFile(backupPath()+".tmp", cur, 0o600) == nil {
+				os.Rename(backupPath()+".tmp", backupPath())
+			}
+		}
 	}
+	tmp := statePath() + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err == nil {
+		err = os.Rename(tmp, statePath())
+		if err == nil {
+			return
+		}
+	}
+	stMu.Lock() // the write failed (disk full, file locked): try again next tick
+	stDirty = true
+	stMu.Unlock()
 }
 
 type statePush struct {

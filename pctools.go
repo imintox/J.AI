@@ -741,7 +741,7 @@ func downloadFile(root, rawURL, rel string) (string, error) {
 	}
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("User-Agent", "Mozilla/5.0 J.AI/"+appVersion)
-	resp, err := (&http.Client{Timeout: 5 * time.Minute, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	resp, err := (&http.Client{Timeout: 5 * time.Minute, Transport: outTransport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if blockedHost(r.URL.Hostname()) || len(via) > 5 {
 			return errors.New("redirect not allowed")
 		}

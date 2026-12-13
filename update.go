@@ -137,9 +137,11 @@ func installUpdate(r *relInfo) error {
 	}
 	setup, sums := filepath.Join(dir, "J.AI-Setup.exe"), filepath.Join(dir, "SHA256SUMS.txt")
 	if err := download(sumsURL, sums, 1<<20); err != nil {
+		os.RemoveAll(dir)
 		return err
 	}
 	if err := download(setupURL, setup, 200<<20); err != nil {
+		os.RemoveAll(dir)
 		return err
 	}
 	want := ""
