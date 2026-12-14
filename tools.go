@@ -459,6 +459,8 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		Start     int               `json:"start_line"`
 		End       int               `json:"end_line"`
 		Element   int               `json:"element"`
+		Name      string            `json:"name"`
+		Window    string            `json:"window"`
 		Text      string            `json:"text"`
 		Direction string            `json:"direction"`
 		Submit    bool              `json:"submit"`
@@ -518,9 +520,9 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 		text, err = sqlQuery(a.Root, a.Path, a.Query, a.Write)
 	case "convert_image":
 		text, err = convertImage(a.Root, a.Path, a.Dest, a.Width, a.Height)
-	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email":
+	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email", "open_app", "pc_windows", "pc_read", "pc_act":
 		var img string
-		text, img, _, err = pcTool(req.Name, pcArgs{X: a.X, Y: a.Y, Amount: a.Amount, Double: a.Double, Button: a.Button, Text: a.Text, Keys: a.Keys, Action: a.Action, Path: a.Path, Content: a.Content, Command: a.Command, Title: a.Title, To: a.To, Subject: a.Subject})
+		text, img, _, err = pcTool(req.Name, pcArgs{X: a.X, Y: a.Y, Amount: a.Amount, Double: a.Double, Button: a.Button, Text: a.Text, Keys: a.Keys, Action: a.Action, Path: a.Path, Content: a.Content, Command: a.Command, Title: a.Title, To: a.To, Subject: a.Subject, Name: a.Name, Window: a.Window, Element: a.Element, Submit: a.Submit})
 		if err == nil && img != "" {
 			writeJSON(w, map[string]any{"text": text, "image": img})
 			return

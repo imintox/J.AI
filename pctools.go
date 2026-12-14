@@ -552,7 +552,7 @@ func sendEmail(to, subject, body string) (string, error) {
 // pcTool runs the PC-wide tools. It reports handled=false for names it does not know.
 func pcTool(name string, a pcArgs) (text, img string, handled bool, err error) {
 	switch name {
-	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email":
+	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email", "open_app", "pc_windows", "pc_read", "pc_act":
 	default:
 		return "", "", false, nil
 	}
@@ -609,6 +609,14 @@ func pcTool(name string, a pcArgs) (text, img string, handled bool, err error) {
 		}
 	case "send_email":
 		text, err = sendEmail(a.To, a.Subject, a.Text)
+	case "open_app":
+		text, err = openApp(a.Name)
+	case "pc_windows":
+		text, err = pcWindows(a.Action, a.Window)
+	case "pc_read":
+		text, err = pcRead(a.Window)
+	case "pc_act":
+		text, err = pcAct(a.Element, a.Action, a.Text, a.Submit)
 	}
 	return text, img, true, err
 }
@@ -620,6 +628,9 @@ type pcArgs struct {
 	Double                                             bool
 	Button, Text, Keys, Action, Path, Content, Command string
 	Title, To, Subject                                 string
+	Name, Window                                       string
+	Element                                            int
+	Submit                                             bool
 }
 
 /* ---------- Wikipedia, system facts, downloads ---------- */

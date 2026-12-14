@@ -48,3 +48,35 @@ func clipRead() (string, error)                          { return fakeClip, fake
 func clipWrite(text string) error                        { fakeClip = text; return fake() }
 
 const pcSupported = false
+
+// Stand-ins for reading and using app windows (see uia_windows.go).
+var fakeAct int
+
+func openApp(name string) (string, error) {
+	if err := fake(); err != nil {
+		return "", err
+	}
+	return "Opened " + name + ".\n\n" + fakeUI(), nil
+}
+func pcWindows(action, title string) (string, error) {
+	if err := fake(); err != nil {
+		return "", err
+	}
+	return "Open windows, front to back:\n- Untitled - Notepad\n- Downloads", nil
+}
+func pcRead(title string) (string, error) {
+	if err := fake(); err != nil {
+		return "", err
+	}
+	return fakeUI(), nil
+}
+func pcAct(n int, action, text string, submit bool) (string, error) {
+	if err := fake(); err != nil {
+		return "", err
+	}
+	fakeAct++
+	return "Clicked item.\n\nNow:\n" + fakeUI(), nil
+}
+func fakeUI() string {
+	return "Window: \"Untitled - Notepad\"\n[1] MenuItem \"File\"\n[2] MenuItem \"Edit\"\n[3] Document \"Text editor\" = \"\"\n[4] Button \"Close\"\nUse pc_act with an item number to click it or type into it."
+}
