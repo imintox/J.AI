@@ -29,6 +29,9 @@ A private desktop chat app for AI models running locally through [Ollama](https:
 - Artifacts page: quick starts for a web page, document, chart, diagram, game or image; filter, search, sort, and grid or list view
 - PC control (off by default, Windows): with your approval for each action, models can take a screenshot, click, type and press keys in any app, read and write files anywhere (with undo), run commands in any folder, use the clipboard and send email from your account. Files holding sign-ins or keys stay off limits, and none of it works from a phone
 - Live browser panel: the AI's browser (Chrome, or Edge when Chrome is missing) fills the side panel, with an address bar, back/forward/reload, and your own clicks, scrolling, typing and paste passed through to the page
+- Steps: every reply shows what the AI did, in order and with timings: loading the model, reading the conversation, recalled chats, thinking, each search, page, file and command (open one for its input and result), what sub-agents did, and retries. Live while it works, then folded into one line; Settings → Appearance can keep them open
+- Stop really stops: a running command or Python script is ended on the PC, along with anything it started
+- Faster lookups: searches, page reads and file reads a model asks for together run side by side
 - Work line: while a reply is running, a line above the chat box says what the AI is doing and for how long, and expands to the steps so far
 - Ctrl+Enter sends immediately, interrupting a running reply
 - Plans that keep moving: when a model announces its next step and stops, J.AI nudges it to carry on; an unfinished plan shows as paused with Continue and Dismiss

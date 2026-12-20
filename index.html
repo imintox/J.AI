@@ -555,10 +555,10 @@ header{height:48px;padding:0 12px;gap:2px}
 #actBtn{height:32px;padding:0 8px;border-radius:8px}
 /* home */
 #hero{padding:0 20px 30px}
-main.empty #hero{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:14px}
-#hero .logo{width:40px;height:40px;margin:0;filter:none;grid-row:1}
-#hero h1{grid-row:1;font:400 38px/1.15 var(--serif);letter-spacing:-.3px;margin:0}
-#hero p,#hero .btn{grid-column:1/3}#hero p{margin-top:10px;font-size:14px;color:var(--faint)}
+main.empty #hero{display:flex;flex-flow:row wrap;justify-content:center;align-items:center;column-gap:14px}
+#hero .logo{width:40px;height:40px;margin:0;filter:none}
+#hero h1{font:400 38px/1.15 var(--serif);letter-spacing:-.3px;margin:0}
+#hero p{flex:0 0 100%;margin-top:10px;font-size:14px;color:var(--faint)}
 /* messages */
 #thread{max-width:768px}
 .ai .body{font-size:var(--rsize);line-height:1.65}
@@ -574,7 +574,22 @@ main.empty #hero{display:grid;grid-template-columns:auto auto;justify-content:ce
 .think summary::after,.tool summary::after{margin-left:2px;width:6px;height:6px}
 .tool summary b{color:inherit;font-weight:400}.tool summary svg{color:inherit;width:15px;height:15px}
 .tool .tst{color:inherit;opacity:.8}.tool.error .tst,.tool.denied .tst{color:#F07C6E;opacity:1}
-.think .md{margin:4px 0 6px 6px;padding:2px 0 2px 14px;border-left:1px solid var(--border2);font-size:14.5px;color:var(--muted)}
+.think .md{margin:2px 0 6px 25px;padding:0;font-size:14.5px;color:var(--muted)}
+/* steps */
+.shead{display:flex;align-items:center;gap:8px;max-width:100%;padding:4px 8px;margin:0 0 4px -8px;border-radius:8px;font-size:15px;color:var(--muted);text-align:left}.shead:hover{background:var(--hover);color:var(--text)}
+.shead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shead small{flex:none;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}.shead em{display:grid;flex:none;opacity:.6;transition:transform .15s var(--ease)}.shead.op em{transform:rotate(90deg)}.shead em svg{width:14px;height:14px}
+.step{position:relative;margin:0;padding:1px 0}.step+:not(.step){margin-top:10px}:not(.step)+.step{margin-top:6px}
+.step:has(+.step)::before{content:"";position:absolute;left:7px;top:27px;bottom:-5px;width:1px;background:var(--border2)}
+.step summary,.step .sline{display:flex;align-items:center;gap:10px;min-height:28px;padding:2px 0;font-size:14.5px;color:var(--muted);width:auto;max-width:100%}.step summary{width:fit-content}
+.step .sic{display:grid;place-items:center;flex:none;width:15px;height:20px}.step .sic svg{width:15px;height:15px}
+.step .tl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step .sinfo{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--faint)}
+.step .sdur{flex:none;font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums}.step .sdur:empty{display:none}
+.step .tool-b{padding:2px 0 8px 25px}.step .tool-ask{padding:2px 0 10px 25px}
+.step.running .tl,.step.think.live .tl{color:var(--text)}.step.error .sinfo{color:#F07C6E}
+.think.live .md{max-height:220px;overflow:auto}
+.sres{display:flex;flex-direction:column;gap:1px}.sres a{display:flex;align-items:center;gap:12px;padding:5px 9px;margin-left:-9px;border-radius:8px;color:var(--muted);font-size:13.5px;text-decoration:none}.sres a:hover{background:var(--hover);color:var(--text)}.sres span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sres small{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--faint);font-size:12.5px}
+.ssub{list-style:none;margin:0 0 4px 25px;padding:0 0 0 12px;border-left:1px solid var(--border2);font-size:13.5px;color:var(--faint)}.ssub li{display:flex;gap:8px;padding:2px 0}.ssub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ssub small{flex:none;font-size:12.5px;font-variant-numeric:tabular-nums}.ssub li.running{color:var(--text)}.ssub li.error small{color:#F07C6E}
 .ai .acts{margin-top:10px;margin-left:-6px;gap:4px}
 .mini{color:var(--faint);height:30px;min-width:30px;border-radius:8px}.mini svg{width:17px;height:17px}.mini:hover{background:var(--hover);color:var(--text)}
 .stats{opacity:0;transition:opacity .15s}.msg.ai:hover .stats{opacity:1}
@@ -1046,7 +1061,7 @@ const TEXT_EXT=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|js|mjs|ts|ts
 const $=s=>document.querySelector(s);
 const KEY='jai.v1';
 const DEF={name:'',work:'',prefs:'',theme:'dark',font:'sans',size:'m',model:'',think:false,style:'normal',numCtx:'auto',keepAlive:'30m',temperature:'',system:'',sendEnter:true,
-  tools:{web:true,browser:true,code:true,memory:true,http:true,python:false,mcp:true,agents:true,plan:false},askAll:false,recall:true,workspace:'',hookAfterEdit:'',skin:'claude',accent:'',backdrop:'',backdropDim:70,autoMemory:true,workflows:[],studio:{gen:'zimage',ckpt:'',size:'1024x1024',neg:'',vsize:'832x480',vlen:81},projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
+  tools:{web:true,browser:true,code:true,memory:true,http:true,python:false,mcp:true,agents:true,plan:false},askAll:false,steps:'fold',recall:true,workspace:'',hookAfterEdit:'',skin:'claude',accent:'',backdrop:'',backdropDim:70,autoMemory:true,workflows:[],studio:{gen:'zimage',ckpt:'',size:'1024x1024',neg:'',vsize:'832x480',vlen:81},projects:[],skills:{installed:['summarize','review','research','page'],custom:[]}};
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}})()||{};
 S.convos=Array.isArray(S.convos)?S.convos:[];
 S.memory=Array.isArray(S.memory)?S.memory:[];
@@ -1054,9 +1069,9 @@ S.allow=S.allow||{};
 S.settings={...DEF,...(S.settings||{})};S.settings.tools={...DEF.tools,...(S.settings.tools||{})};
 const set=S.settings;if(!set.skinV2){set.skin='claude';set.skinV2=1}set.workflows=Array.isArray(set.workflows)?set.workflows:[];set.studio={gen:'zimage',ckpt:'',size:'1024x1024',neg:'',vsize:'832x480',vlen:81,...(set.studio||{})};S.studioItems=Array.isArray(S.studioItems)?S.studioItems:[];
 set.projects=Array.isArray(set.projects)?set.projects:[];set.skills={installed:[...(set.skills?.installed||[])],custom:[...(set.skills?.custom||[])]};
-S.convos.forEach(c=>c.messages.forEach(m=>{delete m.streaming;(m.calls||[]).forEach(k=>{if(k.status==='ask'||k.status==='running'||k.status==='pending')k.status='denied'})}));
+S.convos.forEach(c=>c.messages.forEach(m=>{delete m.streaming;delete m.phase;(m.calls||[]).forEach(k=>{delete k.at;delete k.prog;if(k.status==='ask'||k.status==='running'||k.status==='pending'){k.status='stopped';k.result=k.result??'Stopped before it finished.'}})}));
 let models=[],modelInfo={},connOk=false,pending=[],editingId=null,query='',stick=true,psT=0,loadingModel='',info={gpu:{},python:false,remote:false,allowTools:true},mcp={servers:[],tools:[],config:'',path:''},mcpLoading=false,setTab='profile',mTab='discover';
-const caps={},sizes={},pulls=new Map(),running=new Map(),openThink=new Set(),approvals=new Map();
+const caps={},sizes={},pulls=new Map(),running=new Map(),approvals=new Map();
 const mobile=()=>matchMedia('(max-width:899px)').matches;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1279,8 +1294,8 @@ function msgHtml(m,last){
   }
   return `<div class="msg ai" data-mid="${m.id}">${aiInner(m,last)}</div>`;
 }
-const TOOL_LABEL={open_app:a=>`Opened <b>${esc(String(a.name||'').slice(0,60))}</b>`,pc_windows:a=>a.action==='list'||!a.action?'Checked the open <b>windows</b>':`${a.action==='focus'?'Switched to':a.action==='minimize'?'Minimised':'Maximised'} <b>${esc(String(a.window||'').slice(0,60))}</b>`,pc_read:a=>a.window?`Read <b>${esc(String(a.window).slice(0,60))}</b>`:'Read the <b>app window</b>',pc_act:a=>`${a.action==='type'||a.action==='append'?`Typed <b>${esc(String(a.text||'').slice(0,40))}</b> into`:a.action==='double_click'?'Double-clicked':a.action==='right_click'?'Right-clicked':'Clicked'} item <b>${esc(String(a.element??''))}</b>${a.submit?' and pressed Enter':''}`,encode_text:a=>`${esc(String(a.kind||'').replace(/_/g,' '))}`,random:a=>'Picked at <b>random</b>',wikipedia:a=>`Looked up <b>${esc(a.topic||'')}</b> on Wikipedia`,system_info:()=>'Checked the <b>PC</b>',download_file:a=>`Downloaded <b>${esc(String(a.path||''))}</b>`,screenshot:()=>'Looked at the <b>screen</b>',pc_click:a=>a.button==='move'?`Moved the pointer to <b>${a.x},${a.y}</b>`:`${a.double?'Double-clicked':a.button==='right'?'Right-clicked':'Clicked'} at <b>${a.x},${a.y}</b>`,pc_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,50))}</b> on the PC`,pc_key:a=>`Pressed <b>${esc(a.keys||'')}</b>`,pc_scroll:a=>`Scrolled <b>${(+a.amount||0)>0?'up':'down'}</b>`,pc_file:a=>`${a.action==='write'?'Wrote':a.action==='list'?'Listed':'Read'} <b>${esc(String(a.path||'').slice(-60))}</b>`,pc_command:a=>`Ran <code>${esc(String(a.command||'').slice(0,70))}</code> on the PC`,clipboard:a=>a.action==='write'?'Copied to the <b>clipboard</b>':'Read the <b>clipboard</b>',notify:a=>`Notified: <b>${esc(String(a.title||'').slice(0,50))}</b>`,send_email:a=>`Email to <b>${esc(a.to||'')}</b>`,json_query:a=>`Queried JSON <b>${esc(a.query||'structure')}</b>`,csv_query:a=>`Queried CSV${a.path?' <b>'+esc(a.path)+'</b>':''}`,convert_text:a=>`Converted <b>${esc(String(a.kind||'').replace(/_/g,' '))}</b>`,grep:a=>`Searched for <code>${esc(String(a.pattern||'').slice(0,50))}</code>`,diff_files:a=>`Compared <b>${esc(a.path||'')}</b>${a.path_b?' and <b>'+esc(a.path_b)+'</b>':''}`,sql_query:a=>`Ran SQL on <b>${esc(a.path||'')}</b>`,convert_image:a=>`Saved <b>${esc(a.destination||'')}</b>`,set_timer:a=>`Timer for <b>${+a.minutes||0} min</b>`,save_skill:a=>`Learned a skill: <b>${esc(a.name||'')}</b>`,read_skill:a=>`Used skill <b>${esc(a.name||'')}</b>`,reflect:a=>`Reviewed its answer (<b>${+a.score||'?'}/10</b>)`,plan_step:a=>`Plan step <b>${esc(String(a.step||''))}</b> ${esc(a.status||'done')}`,find_files:a=>`Found files matching <b>${esc(a.pattern||'')}</b>`,multi_edit:a=>`Edited <b>${esc(a.path||'')}</b> (${(a.edits||[]).length} changes)`,delete_file:a=>`Deleted <b>${esc(a.path||'')}</b>`,move_file:a=>`Moved <b>${esc(a.path||'')}</b> to <b>${esc(a.destination||'')}</b>`,read_document:a=>`Read <b>${esc(a.path||'')}</b>`,view_image:a=>`Looked at <b>${esc(a.path||'')}</b>`,start_command:a=>`Started <code>${esc(String(a.command||'').slice(0,70))}</code> in the background`,command_output:a=>`Checked <b>${esc(a.id||'')}</b>`,stop_command:a=>`Stopped <b>${esc(a.id||'')}</b>`,open_on_pc:a=>`Opened <b>${esc(String(a.target||'').slice(0,70))}</b> on the PC`,get_weather:a=>`Weather for <b>${esc(a.place||'')}</b>`,get_time:()=>'Checked the <b>time</b>',ask_user:a=>`Asked: <b>${esc(String(a.question||'').slice(0,90))}</b>`,update_todos:a=>{const l=a.todos||[];return `Checklist <b>${l.filter(x=>x.status==='done').length}/${l.length}</b>`},create_task:a=>`Scheduled <b>${esc(a.name||'a task')}</b>`,browser_open:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Opened <b>${esc(h)}</b> in the browser`},browser_click:a=>`Clicked item <b>${esc(a.element??'')}</b>`,browser_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,40))}</b>`,browser_scroll:a=>`Scrolled <b>${esc(a.direction||'down')}</b>`,browser_back:()=>'Went <b>back</b>',search_chats:a=>`Searched earlier chats for <b>${esc(a.query||'')}</b>`,forget:()=>'Updated <b>memory</b>',web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',generate_image:a=>`Generated image: <b>${esc((a.prompt||'').slice(0,60))}</b>`,generate_video:a=>`Generated video: <b>${esc((a.prompt||'').slice(0,60))}</b>`,run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Write <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edit <b>${esc(a.path||'')}</b>`,run_command:a=>`Run <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
-const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined'};
+const TOOL_LABEL={open_app:a=>`Opened <b>${esc(String(a.name||'').slice(0,60))}</b>`,pc_windows:a=>a.action==='list'||!a.action?'Checked the open <b>windows</b>':`${a.action==='focus'?'Switched to':a.action==='minimize'?'Minimised':'Maximised'} <b>${esc(String(a.window||'').slice(0,60))}</b>`,pc_read:a=>a.window?`Read <b>${esc(String(a.window).slice(0,60))}</b>`:'Read the <b>app window</b>',pc_act:a=>`${a.action==='type'||a.action==='append'?`Typed <b>${esc(String(a.text||'').slice(0,40))}</b> into`:a.action==='double_click'?'Double-clicked':a.action==='right_click'?'Right-clicked':'Clicked'} item <b>${esc(String(a.element??''))}</b>${a.submit?' and pressed Enter':''}`,encode_text:a=>`${esc(String(a.kind||'').replace(/_/g,' '))}`,random:a=>'Picked at <b>random</b>',wikipedia:a=>`Looked up <b>${esc(a.topic||'')}</b> on Wikipedia`,system_info:()=>'Checked the <b>PC</b>',download_file:a=>`Downloaded <b>${esc(String(a.path||''))}</b>`,screenshot:()=>'Looked at the <b>screen</b>',pc_click:a=>a.button==='move'?`Moved the pointer to <b>${a.x},${a.y}</b>`:`${a.double?'Double-clicked':a.button==='right'?'Right-clicked':'Clicked'} at <b>${a.x},${a.y}</b>`,pc_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,50))}</b> on the PC`,pc_key:a=>`Pressed <b>${esc(a.keys||'')}</b>`,pc_scroll:a=>`Scrolled <b>${(+a.amount||0)>0?'up':'down'}</b>`,pc_file:a=>`${a.action==='write'?'Wrote':a.action==='list'?'Listed':'Read'} <b>${esc(String(a.path||'').slice(-60))}</b>`,pc_command:a=>`Ran <code>${esc(String(a.command||'').slice(0,70))}</code> on the PC`,clipboard:a=>a.action==='write'?'Copied to the <b>clipboard</b>':'Read the <b>clipboard</b>',notify:a=>`Notified: <b>${esc(String(a.title||'').slice(0,50))}</b>`,send_email:a=>`Email to <b>${esc(a.to||'')}</b>`,json_query:a=>`Queried JSON <b>${esc(a.query||'structure')}</b>`,csv_query:a=>`Queried CSV${a.path?' <b>'+esc(a.path)+'</b>':''}`,convert_text:a=>`Converted <b>${esc(String(a.kind||'').replace(/_/g,' '))}</b>`,grep:a=>`Searched for <code>${esc(String(a.pattern||'').slice(0,50))}</code>`,diff_files:a=>`Compared <b>${esc(a.path||'')}</b>${a.path_b?' and <b>'+esc(a.path_b)+'</b>':''}`,sql_query:a=>`Ran SQL on <b>${esc(a.path||'')}</b>`,convert_image:a=>`Saved <b>${esc(a.destination||'')}</b>`,set_timer:a=>`Timer for <b>${+a.minutes||0} min</b>`,save_skill:a=>`Learned a skill: <b>${esc(a.name||'')}</b>`,read_skill:a=>`Used skill <b>${esc(a.name||'')}</b>`,reflect:a=>`Reviewed its answer (<b>${+a.score||'?'}/10</b>)`,plan_step:a=>`Plan step <b>${esc(String(a.step||''))}</b> ${esc(a.status||'done')}`,find_files:a=>`Found files matching <b>${esc(a.pattern||'')}</b>`,multi_edit:a=>`Edited <b>${esc(a.path||'')}</b> (${(a.edits||[]).length} changes)`,delete_file:a=>`Deleted <b>${esc(a.path||'')}</b>`,move_file:a=>`Moved <b>${esc(a.path||'')}</b> to <b>${esc(a.destination||'')}</b>`,read_document:a=>`Read <b>${esc(a.path||'')}</b>`,view_image:a=>`Looked at <b>${esc(a.path||'')}</b>`,start_command:a=>`Started <code>${esc(String(a.command||'').slice(0,70))}</code> in the background`,command_output:a=>`Checked <b>${esc(a.id||'')}</b>`,stop_command:a=>`Stopped <b>${esc(a.id||'')}</b>`,open_on_pc:a=>`Opened <b>${esc(String(a.target||'').slice(0,70))}</b> on the PC`,get_weather:a=>`Weather for <b>${esc(a.place||'')}</b>`,get_time:()=>'Checked the <b>time</b>',ask_user:a=>`Asked: <b>${esc(String(a.question||'').slice(0,90))}</b>`,update_todos:a=>{const l=a.todos||[];return `Checklist <b>${l.filter(x=>x.status==='done').length}/${l.length}</b>`},create_task:a=>`Scheduled <b>${esc(a.name||'a task')}</b>`,browser_open:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Opened <b>${esc(h)}</b> in the browser`},browser_click:a=>`Clicked item <b>${esc(a.element??'')}</b>`,browser_type:a=>`Typed <b>${esc(String(a.text||'').slice(0,40))}</b>`,browser_scroll:a=>`Scrolled <b>${esc(a.direction||'down')}</b>`,browser_back:()=>'Went <b>back</b>',search_chats:a=>`Searched earlier chats for <b>${esc(a.query||'')}</b>`,forget:()=>'Updated <b>memory</b>',web_search:a=>`Searched <b>${esc(a.query||'')}</b>`,fetch_url:a=>{let h=a.url||'';try{h=new URL(/^https?:/.test(h)?h:'https://'+h).hostname}catch{}return `Read <b>${esc(h)}</b>`},calculator:a=>`Calculated <b>${esc(a.expression||'')}</b>`,run_javascript:()=>'Ran <b>JavaScript</b>',run_python:()=>'Ran <b>Python</b>',generate_image:a=>`Generated image: <b>${esc((a.prompt||'').slice(0,60))}</b>`,generate_video:a=>`Generated video: <b>${esc((a.prompt||'').slice(0,60))}</b>`,run_subagent:a=>`Sub-agent: <b>${esc((a.task||'').slice(0,70))}</b>`,list_files:a=>`Listed <b>${esc(a.path||'.')}</b>`,read_file:a=>`Read <b>${esc(a.path||'')}</b>`,search_files:a=>`Searched files for <b>${esc(a.query||'')}</b>`,write_file:a=>`Wrote <b>${esc(a.path||'')}</b>`,edit_file:a=>`Edited <b>${esc(a.path||'')}</b>`,run_command:a=>`Ran <b>${esc((a.command||'').slice(0,80))}</b>`,http_request:a=>{let h=a.url||'';try{h=new URL(h).hostname}catch{}return `${esc((a.method||'GET').toUpperCase())} request to <b>${esc(h)}</b>`},remember:()=>'Saved to <b>memory</b>'};
+const TOOL_ST={pending:'Waiting',ask:'Needs approval',running:'Running…',done:'',error:'Failed',denied:'Declined',stopped:'Stopped'};
 function diffHtml(t){const i=t.indexOf('Diff (');if(i<0)return `<pre>${esc(t.slice(0,6000))}</pre>`;const lines=t.slice(i).split('\n');return `<pre>${esc(t.slice(0,i))}</pre><div class="diff"><div class="dh">${esc(lines[0])}</div>${lines.slice(1).filter((l,n,a)=>l||n<a.length-1).map(l=>`<div class="${l[0]==='+'?'da':l[0]==='-'?'dd':'dc'}">${esc(l)||' '}</div>`).join('')}</div>`}
 let asks=new Map();
 I.ask='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 16.8h.01"/></svg>';I.ok='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -1311,39 +1326,83 @@ setInterval(()=>{const now=Date.now();for(const t of [...S.timers]){if(t.at>now)
     if(t.every)t.at=now+t.every;else S.timers=S.timers.filter(x=>x!==t);
     c.messages.push({id:uid(),role:'user',content:'[Timer] '+t.prompt});c.updated=now;save();if(S.currentId===c.id)renderThread();renderList();
     api('/jai/tool',{name:'notify',args:{title:'J.AI timer',text:t.prompt.slice(0,200)}}).catch(()=>{});generate(c)}},5000);
+/* ---------- steps: everything the AI does for one reply, in order ---------- */
+// A turn is every assistant message after one user message. Its steps (thinking, tools, context work,
+// retries) are shown while it works and fold into one summary line when it is done.
+const stepSet=new Map(),turnSet=new Map(); // what the user opened or folded by hand
+const durTxt=ms=>{if(!(ms>=1000))return '';const s=ms/1000,t=Math.round(s);return s<9.95?s.toFixed(1)+'s':t<60?t+'s':Math.floor(t/60)+'m '+String(t%60).padStart(2,'0')+'s'};
+function turnOf(c,m){const l=c?c.messages:[],i=l.indexOf(m);if(i<0)return [m];let a=i,b=i;while(a>0&&l[a-1].role==='assistant')a--;while(b<l.length-1&&l[b+1].role==='assistant')b++;return l.slice(a,b+1)}
+const turnRows=t=>t.reduce((n,m)=>n+(m.ev||[]).length+(m.thinking?1:0)+(m.calls||[]).filter(k=>k.tool!=='ask_user').length,0);
+const turnLive=(c,t)=>!!c&&running.has(c.id)&&t[t.length-1]===c.messages[c.messages.length-1];
+const turnOpen=(c,t)=>turnRows(t)<2||(turnSet.get(t[0].id)??(turnLive(c,t)||set.steps==='open'));
+const STEP_KIND={web_search:'search',fetch_url:'page',wikipedia:'page',read_file:'file',read_document:'file',view_image:'file',list_files:'look',search_files:'look',find_files:'look',grep:'look',diff_files:'look',write_file:'edit',edit_file:'edit',multi_edit:'edit',delete_file:'edit',move_file:'edit',run_command:'cmd',start_command:'cmd',pc_command:'cmd',run_python:'code',run_javascript:'code',generate_image:'image',generate_video:'video',run_subagent:'agent',remember:'mem',forget:'mem',search_chats:'mem',open_app:'pc',screenshot:'pc',update_todos:'plan',plan_step:'plan'};
+function turnSummary(t){
+  const n={},paths={file:new Set(),edit:new Set()},calls=t.flatMap(m=>m.calls||[]).filter(k=>k.tool!=='ask_user');
+  for(const k of calls){const tl=String(k.tool),g=k.server?'tool':STEP_KIND[tl]||(tl.startsWith('browser_')?'web':tl.startsWith('pc_')?'pc':'tool');if(paths[g]){paths[g].add(k.args&&k.args.path);n[g]=paths[g].size}else n[g]=(n[g]||0)+1}
+  const x=(v,w)=>`${v} ${w}${v===1?'':'s'}`,W={search:v=>'searched the web'+(v>1?` ${v} times`:''),page:v=>'read '+x(v,'page'),web:()=>'used the browser',look:()=>'looked through files',file:v=>'read '+x(v,'file'),edit:v=>'changed '+x(v,'file'),cmd:v=>'ran '+x(v,'command'),code:()=>'ran code',image:v=>v>1?`made ${v} images`:'made an image',video:()=>'made a video',agent:v=>'used '+x(v,'sub-agent'),pc:()=>'used the PC',mem:()=>'checked memory',tool:v=>'used '+x(v,'tool'),plan:()=>'kept a plan'};
+  let p=Object.keys(W).filter(k=>n[k]).map(k=>W[k](n[k]));const more=p.length>3;p=p.slice(0,3);
+  let r=p.length?p.join(', ')+(more?' and more':''):t.some(m=>m.thinking)?'thought it through':x(turnRows(t),'step');const bad=calls.filter(k=>k.status==='error').length;
+  return r[0].toUpperCase()+r.slice(1)+(bad?` · ${bad} failed`:'')}
+function turnHead(c,t,open){const live=turnLive(c,t),n=turnRows(t),a=t[0].at,b=t[t.length-1].end,tm=!live&&a&&b?durTxt(b-a):'';
+  return `<button class="shead${open?' op':''}" data-turn="${t[0].id}" aria-expanded="${open}" title="${open?'Hide':'Show'} the steps"><span>${esc(live?'Working':turnSummary(t))}</span><small>${live?n+' steps so far':n+' steps'+(tm?' · '+tm:'')}</small><em>${I.fwd}</em></button>`}
+function stepRow(o){const ic=`<span class="sic">${o.live?'<span class="pulse"></span>':o.icon}</span>`,line=`${ic}<span class="tl">${o.label}</span>${o.info?`<span class="sinfo">${esc(o.info)}</span>`:''}${o.at?`<small class="sdur" data-t0="${o.at}">${durTxt(Date.now()-o.at)}</small>`:o.ms>=1000?`<small class="sdur">${durTxt(o.ms)}</small>`:''}${o.tag?`<span class="tst">${o.tag}</span>`:''}`;
+  return `<div class="tool step ${o.cls||''}">${o.body?`<details data-sid="${esc(o.id)}"${stepSet.get(o.id)??o.open?' open':''}><summary>${line}</summary>${o.body}</details>`:`<div class="sline">${line}</div>`}${o.after||''}</div>`}
+const EV_ICON={load:'cube',read:'book',recall:'brain',mem:'brain',trim:'short',note:'retry',prompt:'pen'};
+const evHtml=(m,e,i)=>stepRow({id:m.id+':e'+i,icon:I[EV_ICON[e.k]]||I.info,label:esc(e.t),ms:e.ms,body:e.d?`<div class="tool-b"><pre>${esc(e.d)}</pre></div>`:''});
+const addEv=(m,k,t,x)=>{(m.ev=m.ev||[]).push({k,t,...x})};
+// What came of a tool call, in a few words.
+function stepInfo(k){const r=String(k.result??'');if(k.status==='running')return k.prog||'';if(k.status==='error')return r.replace(/^Error:\s*/,'').split('\n')[0].slice(0,140);if(k.status!=='done')return '';
+  if(k.tool==='web_search'){const n=(r.match(/^\d+\.\s/gm)||[]).length;return n?`${n} result${n===1?'':'s'}`:''}
+  if(k.tool==='fetch_url')return ((/^Title: (.+)$/m.exec(r)||[])[1]||'').slice(0,90);
+  if(k.tool==='run_command'||k.tool==='pc_command'||k.tool==='run_python')return (/\[(?:exit: )?(exit status \d+|stopped:[^\]]*)\]\s*$/.exec(r)||[])[1]||'';
+  return ''}
+function resultLinks(k){const l=[...String(k.result||'').matchAll(/^\d+\.\s(.*)\n\s*(https?:\/\/\S+)/gm)];if(!l.length)return '';
+  return `<div class="tool-b sres">${l.map(x=>{let h='';try{h=new URL(x[2]).hostname.replace(/^www\./,'')}catch{}return `<a href="${esc(x[2])}" target="_blank" rel="noopener noreferrer"><span>${esc(x[1]||h)}</span><small>${esc(h)}</small></a>`}).join('')}</div>`}
+const subHtml=k=>k.sub&&k.sub.length?`<ol class="ssub">${k.sub.map(x=>`<li class="${x.st}"><span>${esc(x.t)}</span><small>${x.st==='error'?'failed':durTxt(x.ms)}</small></li>`).join('')}</ol>`:'';
 function toolHtml(k){
-  if(k.tool==='ask_user')return askHtml(k);
   const isEdit=(k.tool==='write_file'||k.tool==='edit_file'||k.tool==='multi_edit')&&k.result!=null,ds=isEdit&&/Diff \(\+(\d+) -(\d+)/.exec(String(k.result));
-  const lab=k.server?`${k.status==='ask'?'Wants to use':'Used'} <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`);
-  const ic=k.server?I.plug:k.tool==='web_search'||k.tool==='fetch_url'||k.tool==='http_request'||String(k.tool).startsWith('browser_')?I.globe:k.tool==='calculator'?I.calc:k.tool==='remember'?I.brain:k.tool==='run_python'?I.py:I.code;
-  return `<div class="tool ${k.status}"><details${k.status==='ask'?' open':''}><summary>${k.status==='running'?'<span class="pulse"></span>':ic}<span class="tl">${lab}${ds?` <small class="dstat"><i>+${ds[1]}</i> <u>−${ds[2]}</u></small>`:''}${k.undone?' <small class="dstat">undone</small>':''}</span><span class="tst">${TOOL_ST[k.status]||''}</span></summary><div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='send_email'?`To: ${k.args?.to}\nSubject: ${k.args?.subject}\n\n${k.args?.text||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div>${isEdit?diffHtml(String(k.result)):`<pre>${esc(String(k.result).slice(0,6000))}</pre>`}`:''}${String(k.tool).startsWith('browser_')&&k.status!=='ask'&&!info.remote?`<div style="margin-top:8px"><button class="btn sm" data-act="bview">${I.globe}Show browser</button></div>`:''}${k.undo&&!k.undone?`<div style="margin-top:8px"><button class="btn sm" data-undo="${k.id}">${I.refresh||''}Undo this edit</button></div>`:''}${k.img&&k.tool!=='ask_user'?`<img src="data:image/jpeg;base64,${k.img}" alt="" style="max-width:100%;border-radius:8px;border:1px solid var(--border);margin-top:8px">`:''}</div></details>${k.media?`<div class="tool-b">${mediaHtml(k.media)}</div>`:''}${k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button>${NO_ALWAYS.includes(k.tool)?'':`<button class="btn sm" data-always="${k.id}">Always allow</button>`}<button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:''}</div>`;
+  let lab;try{lab=k.server?`Used <b>${esc(k.tool)}</b> · ${esc(k.server)}`:(TOOL_LABEL[k.tool]?TOOL_LABEL[k.tool](k.args||{}):`Used <b>${esc(k.tool)}</b>`)}catch{lab=`Used <b>${esc(k.tool)}</b>`}
+  if(k.status!=='done')for(const [re,w] of ING)if(re.test(lab)){lab=lab.replace(re,w);break}
+  const ic=k.server?I.plug:k.tool==='web_search'?I.search:k.tool==='fetch_url'||k.tool==='http_request'||k.tool==='wikipedia'||String(k.tool).startsWith('browser_')?I.globe:k.tool==='calculator'?I.calc:STEP_KIND[k.tool]==='mem'?I.brain:k.tool==='run_python'?I.py:k.tool==='run_subagent'?I.layers:STEP_KIND[k.tool]==='file'?I.file:STEP_KIND[k.tool]==='look'?I.folder:STEP_KIND[k.tool]==='edit'?I.pen:STEP_KIND[k.tool]==='image'||STEP_KIND[k.tool]==='video'?I.palette:I.code;
+  const links=k.tool==='web_search'&&k.status==='done'?resultLinks(k):'';
+  const body=links||`<div class="tool-b"><div class="lab">Input</div><pre>${esc(k.tool==='run_python'||k.tool==='run_javascript'?(k.args?.code||''):k.tool==='run_command'?(k.args?.command||''):k.tool==='write_file'?`${k.args?.path}\n\n${k.args?.content||''}`:k.tool==='send_email'?`To: ${k.args?.to}\nSubject: ${k.args?.subject}\n\n${k.args?.text||''}`:k.tool==='edit_file'?`${k.args?.path}\n\n- ${(k.args?.old_text||'').split('\n').join('\n- ')}\n+ ${(k.args?.new_text||'').split('\n').join('\n+ ')}`:JSON.stringify(k.args||{},null,2))}</pre>${k.result!=null?`<div class="lab">Result</div>${isEdit?diffHtml(String(k.result)):`<pre>${esc(String(k.result).slice(0,6000))}</pre>`}`:''}${String(k.tool).startsWith('browser_')&&k.status!=='ask'&&!info.remote?`<div style="margin-top:8px"><button class="btn sm" data-act="bview">${I.globe}Show browser</button></div>`:''}${k.undo&&!k.undone?`<div style="margin-top:8px"><button class="btn sm" data-undo="${k.id}">${I.refresh||''}Undo this edit</button></div>`:''}${k.img?`<img src="data:image/jpeg;base64,${k.img}" alt="" style="max-width:100%;border-radius:8px;border:1px solid var(--border);margin-top:8px">`:''}</div>`;
+  return stepRow({id:k.id,cls:k.status,icon:ic,live:k.status==='running',open:k.status==='ask',body,at:k.status==='running'?k.at:0,ms:k.ms,info:stepInfo(k),
+    label:`${lab}${ds?` <small class="dstat"><i>+${ds[1]}</i> <u>−${ds[2]}</u></small>`:''}${k.undone?' <small class="dstat">undone</small>':''}`,tag:k.status==='running'?'':TOOL_ST[k.status]||'',
+    after:subHtml(k)+(k.status==='ask'?`<div class="tool-ask"><span>Allow this tool to run on your PC?</span><button class="btn sm" data-deny="${k.id}">Deny</button>${NO_ALWAYS.includes(k.tool)?'':`<button class="btn sm" data-always="${k.id}">Always allow</button>`}<button class="btn primary sm" data-allow="${k.id}">Allow once</button></div>`:'')});
 }
 function aiInner(m,last){
-  let h='';
-  if(m.thinking){
+  const c=current(),t=turnOf(c,m),open=turnOpen(c,t);let h='';
+  if(t[0]===m&&turnRows(t)>1)h+=turnHead(c,t,open);
+  if(open)(m.ev||[]).forEach((e,i)=>{if(e.k!=='mem')h+=evHtml(m,e,i)});
+  if(m.thinking&&open){
     const live=m.streaming&&!m.content&&!(m.calls&&m.calls.length);
-    const secs=m.thinkMs?` for ${Math.max(1,Math.round(m.thinkMs/1000))}s`:'';
-    h+=`<details class="think" data-tid="${m.id}"${live||openThink.has(m.id)?' open':''}><summary>${live?'<span class="pulse"></span>Thinking…':'Thought'+secs}</summary><div class="md">${md(m.thinking)}</div></details>`;
+    h+=stepRow({id:m.id,cls:'think'+(live?' live':''),icon:I.bulb,live,open:live,label:live?'Thinking':'Thought',ms:live?0:m.thinkMs,info:live?'':plainTxt(m.thinking).replace(/[*#`_]+/g,'').replace(/\s+/g,' ').trim().slice(0,160),body:`<div class="md">${md(m.thinking)}</div>`});
   }
   if(m.content){mdCtx={mid:m.id,n:0,streaming:!!m.streaming};try{h+=`${''}<div class="md body${m.streaming&&!(m.calls||[]).some(k=>k.status==='running')?' live':''}">${md(fixRefs(m.content,m))}</div>`}finally{mdCtx=null}}
   if(m.gen)h+=`<div class="uimgs" style="justify-content:flex-start;max-width:100%">${m.gen.map(u=>`<a href="${u}" download="jai-image.png" title="Download"><img src="${u}" style="height:auto;max-height:420px" alt="Generated image"></a>`).join('')}</div>`;
-  (m.calls||[]).forEach(k=>h+=toolHtml(k));
-  if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.progress!=null?`<em>Generating image… ${m.progress}%</em>`:m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:''}</div>`;
+  (m.calls||[]).forEach(k=>{if(k.tool==='ask_user')h+=askHtml(k);else if(open||k.status==='ask')h+=toolHtml(k);if(k.media)h+=mediaHtml(k.media)});
+  if(open)(m.ev||[]).forEach((e,i)=>{if(e.k==='mem')h+=evHtml(m,e,i)});
+  if(m.streaming&&!m.content&&!m.thinking&&!(m.calls&&m.calls.length))h+=`<div class="typing"><span></span><span></span><span></span>${m.progress!=null?`<em>Generating image… ${m.progress}%</em>`:m.loading?`<em>Loading ${esc(shortName(m.model))} into memory…</em>`:`<em>${esc(m.phase||'Reading the conversation')}…</em>`}</div>`;
   if(m.stopped)h+='<div class="stopped">Stopped</div>';
   if(m.error)h+=`<div class="err">${esc(m.error)}</div>`;
   const busyCalls=(m.calls||[]).some(k=>['ask','running','pending'].includes(k.status));
-  if(!m.streaming&&!busyCalls&&(last||m.content)){
+  if(!m.streaming&&!busyCalls&&t[t.length-1]===m&&(last||m.content)){
     const st=m.stats?`<span class="stats">${esc(shortName(m.model))} · ${m.stats.tps} tok/s · ${m.stats.tokens} tokens · ${m.stats.secs}s${m.stats.load>=1?` · loaded in ${m.stats.load}s`:''}</span>`:(m.model?`<span class="stats">${esc(shortName(m.model))}</span>`:'');
-    h+=`<div class="acts">${m.content?`<button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="speak" title="Read aloud">${I.speak}</button>`:''}${last?`<button class="mini" data-act="retry" title="Retry">${I.retry}</button>`:''}${last&&m.stopped&&m.content?`<button class="mini" data-act="continue" title="Continue this reply">Continue</button>`:''}${st}</div>`;
+    h+=`<div class="acts">${m.content?`<button class="mini" data-act="copy" title="Copy">${I.copy}</button><button class="mini" data-act="speak" title="Read aloud">${I.speak}</button>`:''}${last?`<button class="mini" data-act="retry" title="Retry">${I.retry}</button>`:''}${last&&m.stopped&&(m.content||(m.calls||[]).length)?`<button class="mini" data-act="continue" title="Continue this reply">Continue</button>`:''}${st}</div>`;
   }
   return h;
 }
 const scroller=$('#scroll');
 scroller.addEventListener('scroll',()=>{stick=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<90});
 function scrollBottom(){if(!stick)return;scroller.scrollTop=scroller.scrollHeight;requestAnimationFrame(()=>{if(stick)scroller.scrollTop=scroller.scrollHeight})}
-function paintMsg(m){const el=document.querySelector(`[data-mid="${m.id}"]`);if(!el)return;const c=current();el.innerHTML=aiInner(m,!!c&&c.messages[c.messages.length-1]===m);scrollBottom();syncDocs(m)}
-$('#thread').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.tid)return;d.open?openThink.add(d.dataset.tid):openThink.delete(d.dataset.tid)},true);
+const msgEl=id=>document.querySelector(`[data-mid="${id}"]`);
+function paintMsg(m){const el=msgEl(m.id);if(!el)return;const c=current();el.innerHTML=aiInner(m,!!c&&c.messages[c.messages.length-1]===m);paintHead(c,m);const th=el.querySelector('.think.live .md');if(th)th.scrollTop=th.scrollHeight;scrollBottom();syncDocs(m)}
+// The summary line lives in the turn's first message, so it is refreshed when a later one changes.
+function paintHead(c,m){const t=turnOf(c,m);if(t[0]===m)return;const fe=msgEl(t[0].id);if(!fe||turnRows(t)<2)return;const b=fe.querySelector('.shead'),h=turnHead(c,t,turnOpen(c,t));if(!b)fe.innerHTML=aiInner(t[0],false);else if(fe._head!==h)b.outerHTML=h;fe._head=h}
+function paintTurn(c,m){if(S.currentId!==c.id)return;for(const x of turnOf(c,m)){const el=msgEl(x.id);if(el){el.innerHTML=aiInner(x,c.messages[c.messages.length-1]===x);delete el._head}}syncDocs(m);scrollBottom()}
 $('#thread').addEventListener('click',async e=>{
+  const sh=e.target.closest('.shead');if(sh){const c=current(),m=c&&c.messages.find(x=>x.id===sh.dataset.turn);if(m){turnSet.set(m.id,!turnOpen(c,turnOf(c,m)));stick=false;paintTurn(c,m)}return}
+  const sm=e.target.closest('.step summary');if(sm){stepSet.set(sm.parentElement.dataset.sid,!sm.parentElement.open);return}
   const dc=e.target.closest('.doccard');if(dc&&!e.target.closest('button')){const k=dc.dataset.doc;if(docOpen===k&&!$('#pane').hidden&&!$('#paneDoc').hidden){$('#paneClose').click();return}docDismissed.delete(k);openDoc(k);return}
   const ap=e.target.closest('[data-allow],[data-deny],[data-always]');
   if(ap){const id=ap.dataset.allow||ap.dataset.deny||ap.dataset.always;const fn=approvals.get(id);if(fn)fn(ap.dataset.deny?'deny':ap.dataset.always?'always':'once');return}
@@ -1448,17 +1507,17 @@ const bvSoon=()=>{setTimeout(bvShot,120);setTimeout(bvShot,700)};
 /* ---------- work line: what the AI is doing right now ---------- */
 const runStart=new Map();let workOpen=false;
 const plainTxt=h=>String(h).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
-const ING=[[/^Searched/,'Searching'],[/^Opened/,'Opening'],[/^Read\b/,'Reading'],[/^Looked/,'Looking'],[/^Clicked/,'Clicking'],[/^Typed/,'Typing'],[/^Scrolled/,'Scrolling'],[/^Ran\b/,'Running'],[/^Wrote/,'Writing'],[/^Edited/,'Editing'],[/^Found/,'Finding'],[/^Checked/,'Checking'],[/^Calculated/,'Calculating'],[/^Deleted/,'Deleting'],[/^Moved/,'Moving'],[/^Started/,'Starting'],[/^Compared/,'Comparing'],[/^Queried/,'Querying'],[/^Converted/,'Converting'],[/^Downloaded/,'Downloading'],[/^Saved/,'Saving'],[/^Went/,'Going'],[/^Pressed/,'Pressing'],[/^Asked/,'Asking'],[/^Fetched/,'Fetching'],[/^Listed/,'Listing'],[/^Remembered/,'Remembering'],[/^Scheduled/,'Scheduling'],[/^Stopped/,'Stopping'],[/^Reviewed/,'Reviewing'],[/^Used/,'Using'],[/^Generated/,'Generating'],[/^Called/,'Calling']];
+const ING=[[/^Searched/,'Searching'],[/^Opened/,'Opening'],[/^Read\b/,'Reading'],[/^Looked/,'Looking'],[/^Clicked/,'Clicking'],[/^Typed/,'Typing'],[/^Scrolled/,'Scrolling'],[/^Ran\b/,'Running'],[/^Wrote/,'Writing'],[/^Edited/,'Editing'],[/^Found/,'Finding'],[/^Checked/,'Checking'],[/^Calculated/,'Calculating'],[/^Deleted/,'Deleting'],[/^Moved/,'Moving'],[/^Started/,'Starting'],[/^Compared/,'Comparing'],[/^Queried/,'Querying'],[/^Converted/,'Converting'],[/^Downloaded/,'Downloading'],[/^Saved/,'Saving'],[/^Went/,'Going'],[/^Pressed/,'Pressing'],[/^Asked/,'Asking'],[/^Fetched/,'Fetching'],[/^Listed/,'Listing'],[/^Remembered/,'Remembering'],[/^Scheduled/,'Scheduling'],[/^Stopped/,'Stopping'],[/^Reviewed/,'Reviewing'],[/^Used/,'Using'],[/^Generated/,'Generating'],[/^Called/,'Calling'],[/^Double-clicked/,'Double-clicking'],[/^Right-clicked/,'Right-clicking'],[/^Switched/,'Switching'],[/^Copied/,'Copying'],[/^Learned/,'Learning'],[/^Picked/,'Picking']];
 function callLabel(k,doing){let t;try{t=plainTxt((TOOL_LABEL[k.tool]||(()=>k.fname||k.tool))(k.args||{}))}catch{t=k.fname||k.tool}if(k.server)t=`${k.server}: ${k.tool}`;if(doing)for(const [re,w] of ING)if(re.test(t)){t=t.replace(re,w);break}return t.slice(0,110)}
 function workNow(c){const turn=[];for(let i=c.messages.length-1;i>=0&&c.messages[i].role==='assistant';i--)turn.unshift(c.messages[i]);const m=turn.at(-1),calls=turn.flatMap(x=>x.calls||[]);
   const ask=calls.find(k=>k.status==='ask'),run=calls.find(k=>k.status==='running');let text='Working';
-  if(ask)text=ask.tool==='ask_user'?'Waiting for your answer':'Waiting for your approval';else if(run)text=run.tool==='ask_user'?'Waiting for your answer':callLabel(run,true);
-  else if(m&&m.loading)text='Loading the model';else if(m&&m.content)text='Writing the answer';else if(m&&m.thinking)text='Thinking it through';else if(calls.length)text='Reading the results';else text='Thinking';
+  if(ask)text=ask.tool==='ask_user'?'Waiting for your answer':'Waiting for your approval';else if(run)text=run.tool==='ask_user'?'Waiting for your answer':run.prog||callLabel(run,true);
+  else if(m&&m.loading)text='Loading the model';else if(m&&m.content)text='Writing the answer';else if(m&&m.thinking)text='Thinking it through';else if(m&&m.phase)text=m.phase;else if(calls.length)text='Reading the results';else text='Reading the conversation';
   return {text,calls,wait:!!ask}}
 function paintWork(){const el=$('#workBar');if(!el)return;const c=current();if(!c||!running.has(c.id)||hubOpen()){if(el.innerHTML)el.innerHTML='';return}
   if(!runStart.has(c.id))runStart.set(c.id,Date.now());const w=workNow(c),s=Math.round((Date.now()-runStart.get(c.id))/1000),tm=s<60?s+'s':Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s';
-  el.innerHTML=`<button class="workline${w.wait?' wait':''}" data-work><span class="wdots"><i></i><i></i><i></i></span><span class="wt">${esc(w.text)}</span><small>${tm}</small>${w.calls.length?`<em class="${workOpen?'op':''}">${I.fwd}</em>`:''}</button>${workOpen&&w.calls.length?`<ol class="worklist">${w.calls.map(k=>`<li class="${k.status}">${esc(callLabel(k,k.status==='running'))}${k.status==='error'?' (failed)':k.status==='denied'?' (declined)':''}</li>`).join('')}</ol>`:''}`}
-setInterval(()=>{const c=current();if(c&&running.has(c.id))paintWork();else{if($('#workBar').innerHTML)paintWork();for(const id of runStart.keys())if(!running.has(id))runStart.delete(id)}},500);
+  el.innerHTML=`<button class="workline${w.wait?' wait':''}" data-work><span class="wdots"><i></i><i></i><i></i></span><span class="wt">${esc(w.text)}</span><small>${tm}</small>${w.calls.length?`<em class="${workOpen?'op':''}">${I.fwd}</em>`:''}</button>${workOpen&&w.calls.length?`<ol class="worklist">${w.calls.map(k=>`<li class="${k.status}">${esc(callLabel(k,k.status==='running'))}${k.status==='error'?' (failed)':k.status==='denied'?' (declined)':k.status==='stopped'?' (stopped)':''}</li>`).join('')}</ol>`:''}`}
+setInterval(()=>{const c=current();document.querySelectorAll('.sdur[data-t0]').forEach(e=>{e.textContent=durTxt(Date.now()-e.dataset.t0)});if(c&&running.has(c.id))paintWork();else{if($('#workBar').innerHTML)paintWork();for(const id of runStart.keys())if(!running.has(id))runStart.delete(id)}},500);
 $('#workBar').addEventListener('click',e=>{if(e.target.closest('[data-work]')){workOpen=!workOpen;paintWork()}});
 $('#paneDl').addEventListener('click',()=>{const n=paneName||'preview.'+extFor(paneLang||'html');download(n,paneCode,/\.html?$/i.test(n)?'text/html':'text/plain')});
 
@@ -1692,7 +1751,8 @@ function activeToolDefs(cp,c,sub){
    const GATE=[[/^encode_text$/,/base64|encode|decode|hash|sha-?256|uuid|uppercase|lowercase|word count|how many words/],[/^random$/,/random|pick (one|a)|roll|dice|coin flip|flip a coin|shuffle|choose (one|for me)/],[/^wikipedia$/,/wikipedia|who (is|was)|what (is|was|are)|when (was|did)|history of|tell me about/],[/^system_info$/,/\bcpu\b|\bram\b|memory|disk|storage|gpu|vram|slow|lag|performance|process|temperature|my (pc|computer)/],[/^download_file$/,/download|save (the|this|that) (file|image)|https?:\/\//],[/^pc_(click|type|key|scroll)$/,shot?/./:/click|type|press|screen|window|app\b|desktop|mouse|keyboard|open (the )?\w+|control (my|the) (pc|computer)/],[/^screenshot$/,/screen|see (my|the)|look at|what'?s on|window|desktop|click|app\b|control (my|the) (pc|computer)/],[/^pc_file$/,/[a-z]:\\|\/users\/|~\/|desktop|documents|downloads|folder|file|path/],[/^pc_command$/,/command|run |powershell|terminal|install|\bcmd\b|process|service/],[/^clipboard$/,/clipboard|copied|paste|copy (this|that|it)/],[/^send_email$/,/e-?mail|\bmail\b|send (it|this|that|him|her|them)/],[/^notify$/,/notif|let me know|tell me when|alert me|ping me/],[/^json_query$/,/json/],[/^csv_query$/,/csv|tsv|spreadsheet|column|rows?\b/],[/^convert_text$/,/convert|markdown|yaml|to (html|csv|json)/],[/^grep$/,/regex|grep|pattern|search|find (all|every)|where is|usages?/],[/^diff_files$/,/diff|compare|difference|changed/],[/^sql_query$/,/sql|sqlite|database|\.db\b|query/],[/^convert_image$/,/resize|image|png|jpe?g|thumbnail/],[/^set_timer$/,/timer|in \d+ ?(min|sec|hour)|remind me in|every \d+ ?(min|hour)/],[/^reflect$/,/double.?check|verify|are you sure|review your|reflect|make sure|carefully|accurate/],[/^browser_/,/brows|click|log ?in|sign ?(in|up)|fill (in|out)|form|navigate|screenshot|connect to|go to|open (the |my )?(site|page|website|link)|https?:\/\/|\.(com|ca|org|net|io|dev)\b/],[/^create_task$/,/schedul|remind|every (day|week|hour|morning|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|daily|weekly|hourly|recurring|each (day|week|morning)/],[/^get_weather$/,/weather|forecast|temperature|rain|snow|umbrella|sunny|degrees|wind/],[/^http_request$/,/\bapi\b|endpoint|webhook|\bpost\b|\bput\b|\bcurl\b|http request|rest\b|json|https?:\/\//]];
    for(let i=d.length-1;i>=0;i--){const n=d[i].function.name;for(const [re,kw] of GATE)if(re.test(n)&&!kw.test(us)&&![...used].some(u=>re.test(u))){d.splice(i,1);break}}}
   if(sub)return d.filter(x=>!RO.includes(x.function.name)&&x.function.name!=='ask_user'&&x.function.name!=='update_todos');
-  if(t.plan)return d.filter(x=>!RO.includes(x.function.name)&&!mcp.byName[x.function.name]);
+  const ACT=['pc_command','pc_type','pc_click','pc_key','pc_act','pc_file','send_email','open_app','clipboard','set_timer','generate_image','generate_video','forget'];
+  if(t.plan)return d.filter(x=>!RO.includes(x.function.name)&&!ACT.includes(x.function.name)&&!mcp.byName[x.function.name]);
   return d;
 }
 function runJS(code,ms=10000){return new Promise(res=>{
@@ -1703,26 +1763,31 @@ self.onmessage=async e=>{let r;try{try{r=(0,eval)(e.data)}catch(x){if(x instance
   w.onmessage=e=>{clearTimeout(t);w.terminate();URL.revokeObjectURL(u);const d=e.data;const text=[...d.out,d.err?'Error: '+d.err:d.r!==undefined?'Result: '+d.r:''].filter(Boolean).join('\n')||'(no output)';res(d.err?{error:text}:{text:text.slice(0,20000)})};
   w.postMessage(code);
 })}
-async function subAgent(task,c,signal){
+async function subAgent(task,c,signal,pk){
+  const show=()=>{const m=c&&c.messages.find(x=>(x.calls||[]).includes(pk));if(m)paintMsg(m)},log=pk.sub=[];
   const model=set.model,cp=caps[model],defs=activeToolDefs(cp,c,true),root=wsRoot(c);
   const msgs=[{role:'system',content:`You are a sub-agent of J.AI working on one part of a larger task. Work on your own, use your tools when they help, and finish with a clear, complete report of what you found. Do not ask questions.${root?` You can read files in the code workspace at ${root} (paths are relative to it), but not change them.`:''}`},{role:'user',content:task}];
   let steps=0;
   for(let i=0;i<9;i++){
     const body={model,messages:msgs,stream:false,keep_alive:keepAlive(),options:{num_ctx:pickCtx(model,Math.max(ctxFor(model),root?16384:8192))}};
     if(defs.length&&i<8)body.tools=defs;if(has(cp,'thinking'))body.think=false;
-    const j=await api('/api/chat',body,{signal});if(j.error)return {error:'Sub-agent failed: '+j.error};
+    pk.prog=steps?'Reading what it found':'Planning';show();
+    const j=await api('/api/chat',body,{signal});if(j.error)return {error:'Sub-agent failed: '+j.error};pk.prog='';
     const msg=j.message||{},calls=msg.tool_calls||[];
     if(!calls.length)return {text:(msg.content||'(no report)')+`\n\n[sub-agent used ${steps} tool call${steps===1?'':'s'}]`};
     msgs.push({role:'assistant',content:msg.content||'',tool_calls:calls});
-    for(const tc of calls){steps++;const f=tc.function||{};let r;
+    for(const tc of calls){steps++;const f=tc.function||{};let r;const sk={fname:f.name,tool:f.name,args:parseArgs(f.arguments),root},row={t:callLabel(sk,true),st:'running'},t0=Date.now();log.push(row);show();
       if(!defs.some(d=>d.function.name===f.name))r={error:'Tool not available to sub-agents'};
-      else try{r=await execTool({tool:f.name,args:parseArgs(f.arguments),root},signal,c)}catch(e){if(e.name==='AbortError')throw e;r={error:String(e.message||e)}}
+      else if(needsApproval(sk,true))r={error:'This needs the user\'s approval, so a sub-agent cannot do it. Say so in your report.'};
+      else try{r=await execTool(sk,signal,c)}catch(e){if(e.name==='AbortError')throw e;r={error:String(e.message||e)}}
+      row.t=callLabel(sk);row.st=r.error&&!r.text?'error':'done';row.ms=Date.now()-t0;show();
       msgs.push({role:'tool',tool_name:f.name,content:String(r.error&&!r.text?'Error: '+r.error:r.text).slice(0,12000)})}
   }
   return {error:'Sub-agent took too many steps'};
 }
 async function execTool(k,signal,c){
   const a=k.args||{};
+  if(set.tools.plan&&k.tool==='sql_query'&&a.write)return {error:'Plan mode is on, so nothing can be changed.'};
   if(k.server){const j=await api('/jai/mcp/call',{server:k.server,tool:k.tool,arguments:a},{signal});return j.error?{error:j.error}:{text:j.text||'(empty result)',error:j.isError?j.text:undefined}}
   switch(k.tool){
     case 'browser_open':case 'browser_click':case 'browser_type':case 'browser_scroll':case 'browser_back':{bvBusy++;if(innerWidth>1100)openBrowserView();try{const j=await api('/jai/tool',{name:k.tool,args:a},{signal});return j.error?{error:j.error}:{text:j.text}}finally{bvBusy--;bvShot()}}
@@ -1781,32 +1846,47 @@ async function execTool(k,signal,c){
       return runJS(`with(Math){(${ex})}`,3000);
     }
     case 'run_javascript':return runJS(String(a.code||''));
-    case 'generate_image':case 'generate_video':{const kind=k.tool==='generate_video'?'video':'image';try{const media=await studioRun(String(a.prompt||''),kind,signal,undefined,{image:typeof a.image==='string'&&a.image.startsWith('/jai/comfy/view?')?a.image:''});return {text:`Generated ${media.length} ${kind}${media.length===1?'':'s'}. It is now shown to the user.`,media}}catch(e){if(e.name==='AbortError')throw e;return {error:String(e.message||e)}}}
-    case 'run_subagent':return subAgent(String(a.task||''),c,signal);
-    case 'search_chats':{const got=recallSearch(String(a.query||''),c&&c.id,5,true);return got.length?{result:got.map(x=>`[${x.title}${x.when?', '+x.when:''}]\n${x.text}`).join('\n\n')}:{result:'Nothing about that was found in earlier chats or memory. Ask the user.'}}
-    case 'forget':{const q=new Set(rTok(a.fact||''));let best=null,bs=0;for(const m of S.memory){const t=rTok(m.text);if(!t.length)continue;const sc=t.filter(w=>q.has(w)).length/Math.max(q.size,1);if(sc>bs){bs=sc;best=m}}if(!best||bs<.5)return {result:'No matching fact is in memory.'};S.memory=S.memory.filter(m=>m!==best);save();return {result:'Forgot: '+best.text}}
+    case 'generate_image':case 'generate_video':{const kind=k.tool==='generate_video'?'video':'image';try{const media=await studioRun(String(a.prompt||''),kind,signal,undefined,{image:typeof a.image==='string'&&a.image.startsWith('/jai/comfy/view?')?a.image:'',onStage:t=>{k.prog=t.replace(/…$/,'');const m=c&&c.messages.find(x=>(x.calls||[]).includes(k));if(m)paintMsg(m)}});return {text:`Generated ${media.length} ${kind}${media.length===1?'':'s'}. It is now shown to the user.`,media}}catch(e){if(e.name==='AbortError')throw e;return {error:String(e.message||e)}}}
+    case 'run_subagent':return subAgent(String(a.task||''),c,signal,k);
+    case 'search_chats':{const got=recallSearch(String(a.query||''),c&&c.id,5,true);return got.length?{text:got.map(x=>`[${x.title}${x.when?', '+x.when:''}]\n${x.text}`).join('\n\n')}:{text:'Nothing about that was found in earlier chats or memory. Ask the user.'}}
+    case 'forget':{const q=new Set(rTok(a.fact||''));let best=null,bs=0;for(const m of S.memory){const t=rTok(m.text);if(!t.length)continue;const sc=t.filter(w=>q.has(w)).length/Math.max(q.size,1);if(sc>bs){bs=sc;best=m}}if(!best||bs<.5)return {text:'No matching fact is in memory.'};S.memory=S.memory.filter(m=>m!==best);save();return {text:'Forgot: '+best.text}}
     case 'remember':{const f=String(a.fact||'').trim().slice(0,300);if(!f)return {error:'Empty fact'};if(!S.memory.some(m=>m.text.toLowerCase()===f.toLowerCase()))S.memory.push({id:uid(),text:f,ts:Date.now()});save();return {text:'Saved to memory.'}}
   }
   return {error:'Unknown tool '+k.tool};
 }
 const NO_ALWAYS=['pc_command','send_email','pc_type','pc_file'];
-function needsApproval(k){if(S.allow[k.fname]&&!NO_ALWAYS.includes(k.tool))return false;return !!k.server||['run_python','http_request','write_file','edit_file','run_command','browser_type','multi_edit','delete_file','move_file','start_command','open_on_pc','create_task','screenshot','pc_click','pc_type','pc_key','pc_scroll','pc_file','pc_command','clipboard','send_email','open_app','pc_read','pc_act','set_timer','download_file'].includes(k.tool)||(k.tool==='sql_query'&&k.args&&k.args.write)||set.askAll}
+function needsApproval(k,sub){if(S.allow[k.fname]&&!NO_ALWAYS.includes(k.tool))return false;return !!k.server||['run_python','http_request','write_file','edit_file','run_command','browser_type','multi_edit','delete_file','move_file','start_command','open_on_pc','create_task','screenshot','pc_click','pc_type','pc_key','pc_scroll','pc_file','pc_command','clipboard','send_email','open_app','pc_read','pc_act','set_timer','download_file'].includes(k.tool)||(k.tool==='sql_query'&&k.args&&k.args.write)||(set.askAll&&!sub)}
+// Lookups that change nothing run side by side when a model asks for several at once.
+const PAR=new Set(['web_search','fetch_url','wikipedia','get_weather','list_files','read_file','search_files','find_files','grep','diff_files','read_document','search_chats']);
+async function runOne(k,c,m,ctrl){
+  if(WS_TOOLS.includes(k.tool))k.root=wsRoot(c);
+  k.status='running';k.at=Date.now();paintMsg(m);
+  let r;try{r=await execTool(k,ctrl.signal,c);
+    if(!r.error&&set.hookAfterEdit.trim()&&['write_file','edit_file','multi_edit'].includes(k.tool)&&k.root){
+      const row={t:'Running the after-edit command',st:'running'},t0=Date.now();k.sub=[row];paintMsg(m);
+      const h=await api('/jai/tool',{name:'run_command',args:{root:k.root,command:set.hookAfterEdit.replaceAll('{file}',String(k.args.path||''))}},{signal:ctrl.signal});
+      row.t='Ran the after-edit command';row.st=h.error?'error':'done';row.ms=Date.now()-t0;r.text+='\n\n[after-edit hook]\n'+(h.text||h.error||'')}
+  }catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
+  if(r.media)k.media=r.media;
+  k.status=!r.error?'done':ctrl.signal.aborted?'stopped':'error';k.result=r.error&&!r.text?'Error: '+r.error:r.text;
+  for(const x of k.sub||[])if(x.st==='running')x.st='error';
+  k.ms=Date.now()-k.at;delete k.at;delete k.prog;paintMsg(m);save();
+}
 async function runCalls(c,m){
-  const ctrl=new AbortController();running.set(c.id,ctrl);updateComposer();renderList();
-  for(const k of m.calls){
-    if(ctrl.signal.aborted){k.status='denied';k.result='Stopped by user';continue}
+  const ctrl=new AbortController(),l=m.calls;running.set(c.id,ctrl);updateComposer();renderList();
+  for(let i=0;i<l.length;i++){const k=l[i];
+    if(ctrl.signal.aborted){k.status='stopped';k.result='Stopped by user';continue}
+    const side=x=>!x.server&&PAR.has(x.tool)&&!needsApproval(x);
+    if(side(k)){const b=[k];while(b.length<4&&l[i+1]&&side(l[i+1]))b.push(l[++i]);await Promise.all(b.map(x=>runOne(x,c,m,ctrl)));continue}
     if(needsApproval(k)){
       k.status='ask';paintMsg(m);
-      const ans=await new Promise(res=>{approvals.set(k.id,res);ctrl.signal.addEventListener('abort',()=>res('deny'),{once:true})});
+      const ans=await new Promise(res=>{approvals.set(k.id,res);ctrl.signal.addEventListener('abort',()=>res('stop'),{once:true})});
       approvals.delete(k.id);
+      if(ans==='stop'){k.status='stopped';k.result='Stopped by user';paintMsg(m);continue}
       if(ans==='deny'){k.status='denied';k.result='The user declined this tool call.';paintMsg(m);continue}
       if(ans==='always'){S.allow[k.fname]=true;save()}
     }
-    if(WS_TOOLS.includes(k.tool))k.root=wsRoot(c);
-    k.status='running';paintMsg(m);
-    let r;try{r=await execTool(k,ctrl.signal,c);if(!r.error&&set.hookAfterEdit.trim()&&(k.tool==='write_file'||k.tool==='edit_file')&&k.root){const h=await api('/jai/tool',{name:'run_command',args:{root:k.root,command:set.hookAfterEdit.replaceAll('{file}',String(k.args.path||''))}},{signal:ctrl.signal});r.text+='\n\n[after-edit hook]\n'+(h.text||h.error||'')}}catch(e){r={error:e.name==='AbortError'?'Stopped by user':String(e.message||e)}}
-    if(r.media)k.media=r.media;
-    k.status=r.error?'error':'done';k.result=r.error&&!r.text?'Error: '+r.error:r.text;paintMsg(m);save();
+    await runOne(k,c,m,ctrl);
   }
   if(running.get(c.id)===ctrl)running.delete(c.id);
   updateComposer();renderList();
@@ -1856,6 +1936,7 @@ ${S.memory.map(m=>'- '+m.text).join('\n')||'(nothing yet)'}`},{role:'user',conte
     if(S.memory.some(m=>{const o=norm(m.text);if(o===k||o.includes(k)||k.includes(o))return true;const mt=rTok(m.text);return mt.length>2&&kt.size>2&&mt.filter(w=>kt.has(w)).length/Math.min(mt.length,kt.size)>=.85}))continue;
     S.memory.push({id:uid(),text:t,ts:Date.now(),auto:true});added.push(t)}
   if(wantSum&&typeof out.summary==='string'&&out.summary.trim().length>15){c.summary=out.summary.trim().slice(0,400);c.sumAt=us.length}
+  if(added.length){const am=[...c.messages].reverse().find(x=>x.role==='assistant');if(am){addEv(am,'mem',added.length===1?'Saved a fact to memory':`Saved ${added.length} facts to memory`,{d:added.join('\n')});stick=stick&&S.currentId===c.id;paintTurn(c,am)}}
   if(added.length||c.summary){save();if(added.length)toast('Remembered: '+added.join(' · ').slice(0,160));if(setTab==='memory'&&$('#settings').open)renderSettings()}
 }
 function drainQueue(c,m){const q=queues.get(c.id);if(!q||!q.length||running.has(c.id)||!S.convos.includes(c))return;if(m&&(m.error||m.stopped&&!forceNext.has(c.id))){forceNext.delete(c.id);updateComposer();return}forceNext.delete(c.id);c.messages.push(q.shift());generate(c)}
@@ -1980,15 +2061,15 @@ function ctxMax(model){const sz=modelInfo[model]?.size,v=(info.gpu?.vramMB||0)*1
 // relevant parts first, then old tool results are shortened, then the oldest turns are dropped.
 function fitMsgs(c,upto,toolDefs,ctx){
   const room=Math.floor((ctx*.82-700)*3.3)-(toolDefs.length?JSON.stringify(toolDefs).length:0);
-  let msgs=buildMsgs(c,upto,toolDefs);if(msgChars(msgs)<=room)return msgs;
+  fitMsgs.note='';let msgs=buildMsgs(c,upto,toolDefs);if(msgChars(msgs)<=room)return msgs;fitMsgs.note='Shortened older tool results to fit the model\'s memory';
   const fileChars=c.messages.reduce((n,x)=>n+(x.files||[]).reduce((k,f)=>k+f.text.length,0),0);
-  if(fileChars){msgs=buildMsgs(c,upto,toolDefs,{fileRoom:Math.max(6000,room-(msgChars(msgs)-fileChars)-2000),fileChars});if(msgChars(msgs)<=room)return msgs}
+  if(fileChars){fitMsgs.note='Cut long files to the parts that match your question';msgs=buildMsgs(c,upto,toolDefs,{fileRoom:Math.max(6000,room-(msgChars(msgs)-fileChars)-2000),fileChars});if(msgChars(msgs)<=room)return msgs}
   const lastUser=msgs.map(x=>x.role).lastIndexOf('user');
   for(let i=1;i<lastUser&&msgChars(msgs)>room;i++)if(msgs[i].role==='tool'&&msgs[i].content.length>900)msgs[i]={...msgs[i],content:msgs[i].content.slice(0,600)+'\n[… older tool result shortened …]'};
   if(msgChars(msgs)<=room)return msgs;
   // Drop the oldest turns. The cut point is remembered so the kept part stays identical between
   // requests and the model can reuse its cache instead of re-reading the whole chat.
-  const users=c.messages.filter(x=>x.role==='user'&&x!==upto);let k=Math.max(0,users.findIndex(x=>x.id===c.trim));
+  const users=c.messages.filter(x=>x.role==='user'&&x!==upto);let k=Math.max(0,users.findIndex(x=>x.id===c.trim));fitMsgs.note='Left out the oldest messages to fit the model\'s memory';
   while(k<users.length-1){k++;c.trim=users[k].id;msgs=buildMsgs(c,upto,toolDefs,{fileRoom:fileChars?Math.max(6000,room*.5):0,fileChars});if(msgChars(msgs)<=room*.7)break}
   return msgs}
 const trivial=t=>{t=String(t||'').trim();return t.length<40&&!/[\d{}<>=;]|```/.test(t)&&(t.split(/\s+/).length<=3||/^(hi|hey|hello|yo|sup|thanks|thank you|ok|okay|cool|nice|great|good (morning|night|evening|afternoon)|bye|lol|yes|no|yep|nope)\b/i.test(t))};
@@ -2057,32 +2138,40 @@ async function mediaReply(c,m,ctrl,kind,cp){
   if(exact&&followUp&&prev)prompt=prev.prompt;
   else if(!followUp&&(exact||t.split(/\s+/).length>=14))prompt=t.replace(/^(please\s+)?(can you\s+)?(generate|create|make|draw|render|paint|design|produce|give me|show me)\s+(me\s+)?/i,'');
   if(!prompt){
-    m.loading=!psLoaded.has(model);if(S.currentId===c.id)paintMsg(m);
+    m.loading=!psLoaded.has(model);m.phase=`Writing the ${kind} prompt`;const tp=Date.now();if(S.currentId===c.id)paintMsg(m);
     try{const hist=c.messages.filter(x=>x!==m).slice(-6).map(x=>({role:x.role==='user'?'user':'assistant',content:((x.content||'').slice(0,1500)+((x.calls||[]).filter(k=>k.media).map(k=>`\n[${x.mediaKind||'image'} made from this prompt: ${k.args.prompt}]`).join('')))||'(no text)'}));
       const body={model,stream:false,keep_alive:keepAlive(),options:{temperature:.7,num_predict:220,num_ctx:pickCtx(model)},messages:[{role:'system',content:`You write prompts for an AI ${kind==='video'?'video':'image'} generator. Read the conversation and write ONE prompt in English for what the user wants now${kind==='video'?' (describe the subject and how it moves)':''}: subject, setting, style, lighting, composition and colours, in under 90 words. If the user asks to change an earlier picture, rewrite that picture's prompt with the change applied. Reply with the prompt only: no quotes, no title, no explanation.`},...hist]};
       if(has(cp,'thinking'))body.think=false;
       const j=await api('/api/chat',body,{signal:ctrl.signal});prompt=String(j.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').replace(/^["'`\s]+|["'`\s]+$/g,'').replace(/^(prompt|image prompt)\s*:\s*/i,'').slice(0,900)}
     catch(e){if(e.name==='AbortError'){m.stopped=true}}
+    if(!m.stopped&&prompt)addEv(m,'prompt',`Wrote the ${kind} prompt`,{ms:Date.now()-tp,d:prompt});
     if(!prompt)prompt=t}
-  delete m.streaming;delete m.loading;if(running.get(c.id)===ctrl)running.delete(c.id);
+  delete m.streaming;delete m.loading;delete m.phase;if(running.get(c.id)===ctrl)running.delete(c.id);
   if(!m.stopped&&S.convos.includes(c)){
     args.prompt=prompt;m.mediaKind=kind;const fname=kind==='video'?'generate_video':'generate_image';
     m.calls=[{id:uid(),fname,tool:fname,args,status:'pending'}];c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);
-    await runCalls(c,m);
-    const k=m.calls[0];if(k.status==='error'||!k.media)m.content=`I couldn't make the ${kind}. ${String(k.result||'').replace(/^Error:\s*/,'')}`.trim();
+    if(!await runCalls(c,m))m.stopped=true;
+    const k=m.calls[0];if(!m.stopped&&(k.status==='error'||!k.media))m.content=`I couldn't make the ${kind}. ${String(k.result||'').replace(/^Error:\s*/,'')}`.trim();
   }
-  c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);
+  m.end=Date.now();c.updated=Date.now();save();paintTurn(c,m);
   updateComposer();renderList();pollPs();drainQueue(c,m);
 }
 async function generate(c,depth=0,flags={}){
-  const model=set.model;
+  // The model is fixed for the whole turn, so switching models half way starts with the next message.
+  const model=flags.model||set.model,notes=flags.notes||[];flags={...flags,model,notes:[]};
   if(comfyDirty){comfyDirty=false;await api('/jai/comfy/free',{}).catch(()=>{})}
-  const m={id:uid(),role:'assistant',content:'',thinking:'',model,streaming:true};
+  const m={id:uid(),role:'assistant',content:'',thinking:'',model,streaming:true,at:Date.now()};
+  for(const n of notes)addEv(m,'note',n);
+  {const u=c.messages[c.messages.length-1];if(depth===0&&u&&u.role==='user'&&u.recall&&u.recall.length&&set.tools.memory)addEv(m,'recall',`Recalled ${u.recall.length} earlier note${u.recall.length===1?'':'s'}`,{d:u.recall.map(x=>`${x.title}${x.when?' ('+x.when+')':''}\n${x.text}`).join('\n\n')})}
   c.messages.push(m);c.updated=Date.now();
   const ctrl=new AbortController();running.set(c.id,ctrl);
   m.loading=loadingModel===model||!psLoaded.has(model);
   save();
-  if(S.currentId===c.id){renderThread();if(depth===0)[...document.querySelectorAll('#thread .msg')].slice(-2).forEach(el=>el.classList.add('in'))}
+  if(S.currentId===c.id){
+    // A later step is added below the ones already on screen, so reading further up isn't interrupted.
+    const prev=c.messages[c.messages.length-2],pe=prev&&prev.role==='assistant'&&msgEl(prev.id);
+    if(pe&&$('#thread').lastElementChild===pe){pe.innerHTML=aiInner(prev,false);$('#thread').insertAdjacentHTML('beforeend',msgHtml(m,true));paintHead(c,m);scrollBottom()}else renderThread();
+    if(depth===0&&!pe)[...document.querySelectorAll('#thread .msg')].slice(-2).forEach(el=>el.classList.add('in'))}
   renderList();updateComposer();
   const cp=await getCaps(model);
   if(isImg(model,cp))return genImage(c,m,ctrl);
@@ -2093,15 +2182,16 @@ async function generate(c,depth=0,flags={}){
   const lastUserText=[...c.messages].reverse().find(x=>x.role==='user')?.content||'';
   const st=STYLES[set.style];const temp=set.temperature!==''?+set.temperature:st?.temperature;if(temp!==undefined)body.options.temperature=temp;
   if(!flags.noThink){if(has(cp,'thinking'))body.think=!!set.think&&!trivial(lastUserText);else if(cp==null&&set.think&&!trivial(lastUserText))body.think=true}
-  if(toolDefs.length)body.tools=toolDefs;
+  if(toolDefs.length&&!flags.wrap)body.tools=toolDefs;
   if(!set.numCtx||set.numCtx==='auto'){const sys=body.messages[0].content.length/3.2,est=(msgChars(body.messages)+(toolDefs.length?JSON.stringify(toolDefs).length:0))/3.3+700,cap=ctxMax(model);while(body.options.num_ctx<65536&&sys>body.options.num_ctx*.55)body.options.num_ctx*=2;while(body.options.num_ctx<cap&&est>body.options.num_ctx*.8)body.options.num_ctx*=2;if(wsRoot(c)&&body.options.num_ctx<16384)body.options.num_ctx=16384}
   body.options.num_ctx=pickCtx(model,body.options.num_ctx);lastCtx[model]=body.options.num_ctx;
-  body.messages=fitMsgs(c,m,toolDefs,body.options.num_ctx);
+  {const tr=c.trim;body.messages=fitMsgs(c,m,toolDefs,body.options.num_ctx);if(fitMsgs.note&&(depth===0||tr!==c.trim))addEv(m,'trim',fitMsgs.note)}
+  if(flags.wrap)body.messages.push({role:'system',content:'You have used every tool step available for this reply, so you cannot call more tools. Give the user your best complete answer from what you have found so far, and say plainly what is still left to do.'});
   if(flags.runNow){flags={...flags,runNow:false};const py=/```(python|py)\b/i.test(([...c.messages].reverse().find(x=>x.role==='assistant'&&x.content)||{}).content||'')||!toolDefs.some(t=>t.function.name==='run_javascript');body.messages.push({role:'system',content:`The user asked you to run the code, and it has not been run yet. Call ${py?'run_python':'run_javascript'} now with the code, then report the real output. Do not write the expected output yourself.`})}
   if(flags.contNow){flags={...flags,contNow:false};body.messages.push({role:'system',content:'You said what you would do next but did not do it. Do that step now by calling the right tool. Do not announce it again. When every step of the plan is finished, give the final answer.'})}
   if(flags.empty){body.messages.push({role:'system',content:'Now write your reply to the user, based on the conversation and any tool results above. Do not leave the reply empty.'});body.options.temperature=Math.max(body.options.temperature||0,.7)}
   if(flags.noLoop){body.options.repeat_penalty=1.18;body.options.repeat_last_n=256;body.options.presence_penalty=0.6}
-  let tFirst=0,lastPaint=0,timer=0,retry=null;const t0=performance.now();
+  let tFirst=0,tThink=0,raw='',lastPaint=0,timer=0,retry=null;const t0=performance.now();
   const paint=()=>{timer=0;lastPaint=performance.now();if(S.currentId===c.id)paintMsg(m)};
   const schedule=()=>{if(timer)return;const len=m.content.length+m.thinking.length,gap=document.hidden?600:len<5000?45:len<20000?90:len<60000?160:260;const wait=Math.max(0,gap-(performance.now()-lastPaint));timer=setTimeout(paint,wait)};
   try{
@@ -2112,15 +2202,20 @@ async function generate(c,depth=0,flags={}){
       if(m.loading){m.loading=false;psLoaded.add(model)}
       const msg=j.message;
       if(msg){
-        if(msg.thinking){m.thinking+=msg.thinking;if(looping(m.thinking))throw new Error('repeat limit (loop detected)')}
-        if(msg.content){if(!tFirst){tFirst=performance.now();if(m.thinking)m.thinkMs=tFirst-t0}m.content+=msg.content;if(looping(m.content))throw new Error('repeat limit (loop detected)')}
-        if(msg.tool_calls&&msg.tool_calls.length){
-          if(m.thinking&&!m.thinkMs)m.thinkMs=performance.now()-t0;
+        if(msg.thinking){if(!tThink)tThink=performance.now();m.thinking+=msg.thinking;if(looping(m.thinking))throw new Error('repeat limit (loop detected)')}
+        if(msg.content){raw+=msg.content;
+          // Some models write their reasoning into the answer between <think> tags: show it as a thinking step.
+          const inl=/^\s*<think>/.test(raw),z=inl||!m.thinking?raw.indexOf('</think>'):-1;
+          if(inl||z>=0){if(!tThink)tThink=performance.now();m.thinking=raw.slice(0,z<0?undefined:z).replace(/^\s*<think>\s*/,'');m.content=z<0?'':raw.slice(z+8).trimStart()}else m.content=raw;
+          if(m.content&&!tFirst){tFirst=performance.now();if(m.thinking&&tThink)m.thinkMs=tFirst-tThink}
+          if(inl&&z<0&&looping(m.thinking))throw new Error('repeat limit (loop detected)');if(looping(m.content))throw new Error('repeat limit (loop detected)')}
+        if(msg.tool_calls&&msg.tool_calls.length&&!flags.wrap){
+          if(m.thinking&&!m.thinkMs)m.thinkMs=performance.now()-(tThink||t0);
           m.calls=m.calls||[];
           for(const tc of msg.tool_calls){const f=tc.function||{};const map=mcp.byName[f.name];m.calls.push({id:uid(),fname:f.name,server:map?.server,tool:map?.tool||f.name,args:parseArgs(f.arguments),status:'pending'})}
         }
       }
-      if(j.done){const secs=(j.eval_duration||1)/1e9;m.stats={tokens:j.eval_count||0,tps:((j.eval_count||0)/secs).toFixed(1),secs:((j.total_duration||0)/1e9).toFixed(1),load:Math.round((j.load_duration||0)/1e9)};if(j.eval_count>20){S.speed=S.speed||{};S.speed[model]=m.stats.tps}}
+      if(j.done){if(m.thinking&&!m.thinkMs)m.thinkMs=performance.now()-(tThink||t0);const ld=(j.load_duration||0)/1e6,pd=(j.prompt_eval_duration||0)/1e6;if(ld>=1000)addEv(m,'load',`Loaded ${shortName(model)} into memory`,{ms:ld});if(pd>=1500)addEv(m,'read',`Read ${(j.prompt_eval_count||0).toLocaleString()} tokens of the conversation`,{ms:pd});const secs=(j.eval_duration||1)/1e9;m.stats={tokens:j.eval_count||0,tps:((j.eval_count||0)/secs).toFixed(1),secs:((j.total_duration||0)/1e9).toFixed(1),load:Math.round((j.load_duration||0)/1e9)};if(j.eval_count>20){S.speed=S.speed||{};S.speed[model]=m.stats.tps}}
       schedule();
     });
   }catch(e){
@@ -2133,32 +2228,34 @@ async function generate(c,depth=0,flags={}){
       else{m.error=/Failed to fetch|NetworkError|502|reach Ollama/.test(msg)?"Couldn't reach Ollama. Make sure it's running, then press Retry.":/model .*not found/i.test(msg)?`Model "${model}" isn't installed. Pick another in the model menu or install it from Models.`:/repeat|loop/i.test(msg)?`${shortName(model)} got stuck repeating itself. Try Retry, a different model, or turn off Think. Uncensored (abliterated) models do this more often.`:/memory|out of memory|cudaMalloc/i.test(msg)?`Not enough memory to run ${shortName(model)}. Try a smaller model or a shorter context length in Settings.`:msg;if(m.error.startsWith("Couldn't"))checkConn()}
     }
   }
-  clearTimeout(timer);delete m.streaming;delete m.loading;
+  clearTimeout(timer);delete m.streaming;delete m.loading;m.end=Date.now();
   if(running.get(c.id)===ctrl)running.delete(c.id);
-  if(retry){c.messages.splice(c.messages.indexOf(m),1);if(retry.noThink&&set.think){set.think=false;save();toast(`${shortName(model)} doesn't support thinking, so it's off`)}if(retry.noLoop)toast(`${shortName(model)} got stuck repeating itself, retrying without thinking`);else if(retry.noTools)toast(`${shortName(model)} can't use tools, answering without them`);return generate(c,depth,retry)}
+  if(retry){c.messages.splice(c.messages.indexOf(m),1);if(retry.noThink&&!retry.noLoop&&set.think){set.think=false;save();toast(`${shortName(model)} doesn't support thinking, so it's off`)}if(retry.noLoop)toast(`${shortName(model)} got stuck repeating itself, retrying without thinking`);else if(retry.noTools)toast(`${shortName(model)} can't use tools, answering without them`);retry.notes=[...notes,retry.noLoop&&!flags.noLoop?'It got stuck repeating itself, so it started again':retry.noTools&&!flags.noTools?'This model can\'t use tools, so it answers without them':'This model can\'t think step by step, so it answers directly'];return generate(c,depth,retry)}
   if(m.calls&&m.calls.length&&!m.stopped&&!m.error&&S.convos.includes(c)){
     c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);
-    const ok=await runCalls(c,m);
-    if(ok&&depth<(wsRoot(c)?30:10)&&S.convos.includes(c))return generate(c,depth+1,flags);
+    const ok=await runCalls(c,m);m.end=Date.now();if(!ok)m.stopped=true;
+    if(ok&&S.convos.includes(c)){if(depth<(wsRoot(c)?30:10))return generate(c,depth+1,flags);
+      // Out of steps: one last turn without tools, so the work always ends with an answer.
+      if(!flags.wrap)return generate(c,depth+1,{...flags,wrap:true,notes:['Reached the step limit, so it is writing up what it has']})}
   }
   // Some models occasionally end a turn with no text, most often right after a tool result.
   // Retry quietly: first without thinking and with a nudge, then also without tools.
   if(!m.content.trim()&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.empty||0)<2&&S.convos.includes(c)){
-    c.messages.splice(c.messages.indexOf(m),1);const n=(flags.empty||0)+1;return generate(c,depth,{...flags,empty:n,noThink:true,noTools:n>=2||!!flags.noTools})}
+    c.messages.splice(c.messages.indexOf(m),1);const n=(flags.empty||0)+1;return generate(c,depth,{...flags,empty:n,noThink:true,noTools:n>=2||!!flags.noTools,notes:[...notes,'It sent an empty reply, so it was asked again']})}
   // The model announced its next step ("Let me extract…") and ended its turn with work still open: nudge it on.
-  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.cont||0)<3&&toolDefs.length&&S.convos.includes(c)&&!running.has(c.id)){
+  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.cont||0)<3&&toolDefs.length&&!flags.wrap&&S.convos.includes(c)&&!running.has(c.id)){
     const tail=m.content.trim().slice(-260),open=(c.todos||[]).some(x=>x.status!=='done'),hadTools=c.messages.slice(-6).some(x=>x.role==='assistant'&&x.calls&&x.calls.length);
     if((open||hadTools)&&/\b(let me|i'?ll|i will|i am going to|i'm going to|next,? i|now i|now let'?s|going to|proceeding to|starting with)\b[^.?!]{0,160}[.:…]?\s*$/i.test(tail)&&!/\?\s*$/.test(tail)){
-      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,cont:(flags.cont||0)+1,contNow:true})}}
+      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,cont:(flags.cont||0)+1,contNow:true,notes:['It said what it would do next, so it was told to carry on']})}}
   // Asked to run or test code, but the reply only shows code that was never run: have it run it (at most twice a turn).
-  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.runN||0)<2&&S.convos.includes(c)&&!running.has(c.id)&&toolDefs.some(t=>/^run_(python|javascript)$/.test(t.function.name))){
+  if(m.content&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length)&&(flags.runN||0)<2&&!flags.wrap&&S.convos.includes(c)&&!running.has(c.id)&&toolDefs.some(t=>/^run_(python|javascript)$/.test(t.function.name))){
     const u=[...c.messages].reverse().find(x=>x.role==='user'),ut=(u&&u.content)||'';
     if(/\b(run|execute|test|try)\b/i.test(ut)&&/\b(it|this|that|code|script|function|program|them)\b/i.test(ut)&&/```(python|py|javascript|js)\b/i.test(m.content)){
-      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,runN:(flags.runN||0)+1,runNow:true})}}
+      delete m.streaming;c.updated=Date.now();save();if(S.currentId===c.id)paintMsg(m);return generate(c,depth,{...flags,runN:(flags.runN||0)+1,runNow:true,notes:['The code had not been run yet, so it was asked to run it']})}}
   if(!m.content.trim()&&!m.error&&!m.stopped&&!(m.calls&&m.calls.length))m.error=m.thinking?'The model only thought and wrote no answer. Try again, turn off Think, or switch models.':'The model returned an empty reply. Try again, or switch models.';
   c.updated=Date.now();save();
-  if(S.currentId===c.id)paintMsg(m);
-  updateComposer();renderList();pollPs();drainQueue(c,m);if(!m.error)scheduleMemory(c);
+  paintTurn(c,m);
+  updateComposer();renderList();pollPs();drainQueue(c,m);if(!m.error&&!m.stopped)scheduleMemory(c);
 }
 
 /* ================= Ollama status ================= */
@@ -2611,9 +2708,11 @@ async function studioRun(prompt,kind,signal,genId,opts={}){
     if(opts.onStage)opts.onStage('Animating… this takes a few minutes');
     flow=wanFlow(comfy.gens.wan,await comfyUpload(img,signal),prompt,w,h,+set.studio.vlen||81)}
   else{const [w,h]=(opts.size||set.studio.size).split('x').map(Number);flow=g==='zimage'?zimageFlow(comfy.gens.zimage,prompt,w,h):builtinFlow(set.studio.ckpt||comfy.checkpoints[0],prompt,set.studio.neg,w,h)}
+  if(opts.onStage)opts.onStage('Making room on the graphics card…');
   await unloadOllama();comfyDirty=true;
   const j=await api('/jai/comfy/prompt',{prompt:flow,client_id:'jai'},{signal});
   if(j.error||!j.prompt_id)throw new Error('ComfyUI rejected the job: '+String(typeof j.error==='string'?j.error:j.error?.message||JSON.stringify(j.node_errors||j)).slice(0,300));
+  if(opts.onStage)opts.onStage(kind==='video'?'Animating… this takes a few minutes':'Drawing the image…');
   if(signal)signal.addEventListener('abort',()=>api('/jai/comfy/interrupt',{}).catch(()=>{}),{once:true});
   for(let i=0;i<1600;i++){
     await new Promise((res,rej)=>{const t=setTimeout(res,1500);if(signal)signal.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('stopped','AbortError'))},{once:true})});
@@ -2701,7 +2800,7 @@ async function loadRemote(body){
 /* ================= settings ================= */
 const SECTIONS=[['profile','user','Profile'],['appearance','palette','Appearance'],['memory','brain','Memory'],['tools','tool','Tools & MCP'],['speed','bolt','Models & speed'],['remote','phone','Phone & API'],['data','db','Data'],['about','info','About']];
 const SET_GROUP={profile:1,appearance:2,memory:2,tools:2,speed:3,remote:3,data:4,about:4};
-const SET_WORDS={profile:'name work preferences instructions personal about you',appearance:'theme dark light color colour accent backdrop font text size enter send',memory:'memory remember facts recall learn',tools:'tools mcp servers web search python browser pc control email connectors',speed:'model context length keep loaded temperature speed gpu ollama flash',remote:'phone api pair device mobile tailscale key network',data:'export import delete chats backup',about:'version update uninstall system check ollama gpu installer'};
+const SET_WORDS={profile:'name work preferences instructions personal about you',appearance:'theme dark light color colour accent backdrop font text size enter send steps',memory:'memory remember facts recall learn',tools:'tools mcp servers web search python browser pc control email connectors',speed:'model context length keep loaded temperature speed gpu ollama flash',remote:'phone api pair device mobile tailscale key network',data:'export import delete chats backup',about:'version update uninstall system check ollama gpu installer'};
 let setQ='';const setMatch=([k,,l])=>!setQ||(l+' '+SET_WORDS[k]).toLowerCase().includes(setQ);
 function onTab(){if(setTab==='tools'&&!mcp.config)loadMCP();if(setTab==='remote')loadRemote()}
 function openSettings(tab){setTab=tab||setTab;renderSettings();$('#settings').showModal();closeSideMobile();onTab()}
@@ -2735,7 +2834,8 @@ function renderSettings(){paintAcct();
     ${set.backdrop?`<div class="srow"><div class="sl"><b>Backdrop dimming</b><small>Higher keeps text easier to read.</small></div><input type="range" id="bdDim" min="20" max="95" step="5" value="${+set.backdropDim||70}" style="accent-color:var(--accent);width:150px"></div>`:''}
     <div class="srow"><div class="sl"><b>Response font</b><small>Font used for AI replies</small></div>${seg('font',[['serif','Serif'],['sans','Sans']])}</div>
     <div class="srow"><div class="sl"><b>Text size</b></div>${seg('size',[['s','Small'],['m','Medium'],['l','Large']])}</div>
-    <div class="srow"><div class="sl"><b>Enter to send</b><small>Off: Enter adds a new line, Ctrl+Enter sends</small></div>${sw('sendEnter',set.sendEnter)}</div>`;
+    <div class="srow"><div class="sl"><b>Enter to send</b><small>Off: Enter adds a new line, Ctrl+Enter sends</small></div>${sw('sendEnter',set.sendEnter)}</div>
+    <div class="srow"><div class="sl"><b>Steps after a reply</b><small>Every step the AI takes is shown while it works. When it is done, fold them into one line or keep them open.</small></div>${seg('steps',[['fold','Fold'],['open','Keep open']])}</div>`;
   if(setTab==='tools'){
     const cp=caps[set.model];
     h=`<h3>Built-in tools</h3><p class="desc">Tools let models search, calculate and act. They need a model with tool support${cp?` (${esc(shortName(set.model))}: ${has(cp,'tools')?'supported':'not supported'})`:''}.</p>
@@ -2828,7 +2928,7 @@ $('#setBody').addEventListener('change',e=>{if(e.target.dataset.f==='numCtx')ren
 $('#setBody').addEventListener('click',async e=>{
   const sk=e.target.closest('button[data-skin]');if(sk){set.skin=sk.dataset.skin;set.accent='';if(set.theme==='light')set.theme='dark';save();applyAppearance();renderSettings();return}
   const sg=e.target.closest('[data-seg] button');
-  if(sg){const k=sg.parentElement.dataset.seg;set[k]=sg.dataset.v;save();applyAppearance();renderSettings();return}
+  if(sg){const k=sg.parentElement.dataset.seg;set[k]=sg.dataset.v;save();applyAppearance();renderSettings();if(k==='steps'){turnSet.clear();renderThread()}return}
   const s=e.target.closest('[data-sw]');
   if(s&&!s.disabled&&s.dataset.sw==='pcEnabled'){if(!pcState.enabled&&!confirm('Turn on PC control?\n\nModels will be able to see your screen, click, type, read and write files anywhere and run commands, after asking you each time. Only turn this on if you trust the model you are using.'))return;pcState=await api('/jai/pc',{enabled:!pcState.enabled});renderSettings();return}
   if(s&&!s.disabled){setPath(s.dataset.sw,!getPath(s.dataset.sw));save();renderSettings();updateComposer();return}

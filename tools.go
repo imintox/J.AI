@@ -396,7 +396,14 @@ func (c *capBuf) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func runPython(code string) (string, error) {
+// stopWith makes a command end together with everything it started when ctx ends (Stop was
+// pressed, or it ran out of time), and never hang on output held open by a leftover child.
+func stopWith(cmd *exec.Cmd) {
+	cmd.Cancel = func() error { killTree(cmd); return nil }
+	cmd.WaitDelay = 2 * time.Second
+}
+
+func runPython(parent context.Context, code string) (string, error) {
 	py := findPython()
 	if py == "" {
 		return "", errors.New("Python isn't installed on this PC")
@@ -408,15 +415,18 @@ func runPython(code string) (string, error) {
 	defer os.RemoveAll(dir)
 	f := filepath.Join(dir, "main.py")
 	os.WriteFile(f, []byte(code), 0o644)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 90*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, py, append(append([]string{}, pyArgs...), f)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1")
 	hide(cmd)
+	stopWith(cmd)
 	var buf capBuf
 	cmd.Stdout, cmd.Stderr = &buf, &buf
-	err = cmd.Run()
+	if err = cmd.Run(); errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // the script finished; something it started is still open
+	}
 	out := string(buf.b)
 	if buf.full {
 		out += "\n…[output truncated]"
@@ -499,11 +509,11 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 	case "fetch_url":
 		text, err = fetchURL(a.URL)
 	case "run_python":
-		text, err = runPython(a.Code)
+		text, err = runPython(r.Context(), a.Code)
 	case "http_request":
 		text, err = httpRequest(a.Method, a.URL, a.Headers, a.Body)
 	case "list_files", "read_file", "write_file", "edit_file", "search_files", "run_command":
-		text, err = wsTool(req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command, a.Start, a.End)
+		text, err = wsTool(r.Context(), req.Name, a.Root, a.Path, a.Content, a.Old, a.New, a.Query, a.Command, a.Start, a.End)
 	case "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back":
 		text, err = browserTool(req.Name, a.URL, a.Text, a.Direction, a.Element, a.Submit)
 	case "wikipedia":
@@ -517,12 +527,12 @@ func toolHandler(w http.ResponseWriter, r *http.Request) {
 	case "diff_files":
 		text, err = diffFiles(a.Root, a.Path, a.PathB, a.Text)
 	case "sql_query":
-		text, err = sqlQuery(a.Root, a.Path, a.Query, a.Write)
+		text, err = sqlQuery(r.Context(), a.Root, a.Path, a.Query, a.Write)
 	case "convert_image":
 		text, err = convertImage(a.Root, a.Path, a.Dest, a.Width, a.Height)
 	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email", "open_app", "pc_windows", "pc_read", "pc_act":
 		var img string
-		text, img, _, err = pcTool(req.Name, pcArgs{X: a.X, Y: a.Y, Amount: a.Amount, Double: a.Double, Button: a.Button, Text: a.Text, Keys: a.Keys, Action: a.Action, Path: a.Path, Content: a.Content, Command: a.Command, Title: a.Title, To: a.To, Subject: a.Subject, Name: a.Name, Window: a.Window, Element: a.Element, Submit: a.Submit})
+		text, img, _, err = pcTool(r.Context(), req.Name, pcArgs{X: a.X, Y: a.Y, Amount: a.Amount, Double: a.Double, Button: a.Button, Text: a.Text, Keys: a.Keys, Action: a.Action, Path: a.Path, Content: a.Content, Command: a.Command, Title: a.Title, To: a.To, Subject: a.Subject, Name: a.Name, Window: a.Window, Element: a.Element, Submit: a.Submit})
 		if err == nil && img != "" {
 			writeJSON(w, map[string]any{"text": text, "image": img})
 			return

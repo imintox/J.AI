@@ -190,7 +190,7 @@ func pcFile(action, path, content string) (string, error) {
 	return "", errors.New("action must be read, list or write")
 }
 
-func pcCommand(command, dir string) (string, error) {
+func pcCommand(ctx context.Context, command, dir string) (string, error) {
 	if strings.TrimSpace(dir) == "" {
 		dir, _ = os.UserHomeDir()
 	}
@@ -201,7 +201,7 @@ func pcCommand(command, dir string) (string, error) {
 	if st, err := os.Stat(abs); err != nil || !st.IsDir() {
 		return "", errors.New("that folder doesn't exist")
 	}
-	return wsTool("run_command", abs, ".", "", "", "", "", command, 0, 0)
+	return wsTool(ctx, "run_command", abs, ".", "", "", "", "", command, 0, 0)
 }
 
 func scaleImage(src image.Image, maxW, maxH int) *image.RGBA {
@@ -400,7 +400,7 @@ func diffFiles(root, a, b, textB string) (string, error) {
 
 /* ---------- SQLite, through the PC's Python ---------- */
 
-func sqlQuery(root, dbPath, query string, write bool) (string, error) {
+func sqlQuery(ctx context.Context, root, dbPath, query string, write bool) (string, error) {
 	_, p, err := wsResolve(root, dbPath)
 	if err != nil {
 		return "", err
@@ -430,7 +430,7 @@ except Exception as e:
 finally:
     con.close()
 `
-	return runPython(code)
+	return runPython(ctx, code)
 }
 
 /* ---------- image conversion ---------- */
@@ -550,7 +550,7 @@ func sendEmail(to, subject, body string) (string, error) {
 }
 
 // pcTool runs the PC-wide tools. It reports handled=false for names it does not know.
-func pcTool(name string, a pcArgs) (text, img string, handled bool, err error) {
+func pcTool(ctx context.Context, name string, a pcArgs) (text, img string, handled bool, err error) {
 	switch name {
 	case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "notify", "send_email", "open_app", "pc_windows", "pc_read", "pc_act":
 	default:
@@ -589,7 +589,7 @@ func pcTool(name string, a pcArgs) (text, img string, handled bool, err error) {
 	case "pc_file":
 		text, err = pcFile(a.Action, a.Path, a.Content)
 	case "pc_command":
-		text, err = pcCommand(a.Command, a.Path)
+		text, err = pcCommand(ctx, a.Command, a.Path)
 	case "clipboard":
 		if a.Action == "write" {
 			if err = clipWrite(a.Text); err == nil {

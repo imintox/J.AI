@@ -131,7 +131,8 @@ func newMux(remote bool, proxy http.Handler) http.Handler {
 			var h struct{ Name string }
 			json.Unmarshal(body, &h)
 			switch h.Name { // these act on the PC itself and never run for a phone or the API
-			case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "send_email", "system_info":
+			case "screenshot", "pc_click", "pc_type", "pc_key", "pc_scroll", "pc_file", "pc_command", "clipboard", "send_email", "system_info",
+				"open_app", "pc_windows", "pc_read", "pc_act", "notify", "open_on_pc":
 				writeJSON(w, map[string]any{"error": "This tool only works from the PC itself."})
 				return
 			}

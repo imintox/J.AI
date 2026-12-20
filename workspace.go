@@ -79,7 +79,7 @@ func isText(b []byte) bool {
 	return !strings.ContainsRune(string(b), 0) && utf8.Valid(b) || len(b) == 0
 }
 
-func wsTool(name, root, path, content, oldText, newText, query, command string, startLine, endLine int) (string, error) {
+func wsTool(parent context.Context, name, root, path, content, oldText, newText, query, command string, startLine, endLine int) (string, error) {
 	root, p, err := wsResolve(root, path)
 	if err != nil {
 		return "", err
@@ -173,10 +173,14 @@ func wsTool(name, root, path, content, oldText, newText, query, command string, 
 			return "", errors.New("old_text is empty")
 		}
 		if c := strings.Count(s, oldText); c == 0 {
-			if strings.Contains(strings.ReplaceAll(s, "\r\n", "\n"), oldText) {
-				s = strings.ReplaceAll(s, "\r\n", "\n")
-			} else {
+			// models write \n even for Windows files: match with \r\n and keep the file's line endings
+			lf := func(x string) string { return strings.ReplaceAll(x, "\r\n", "\n") }
+			oldText, newText = strings.ReplaceAll(lf(oldText), "\n", "\r\n"), strings.ReplaceAll(lf(newText), "\n", "\r\n")
+			switch c := strings.Count(s, oldText); {
+			case c == 0:
 				return "", errors.New("old_text was not found in " + rel(p) + ". Read the file again and copy the exact text.")
+			case c > 1:
+				return "", fmt.Errorf("old_text appears %d times in %s. Include more surrounding lines so it is unique.", c, rel(p))
 			}
 		} else if c > 1 {
 			return "", fmt.Errorf("old_text appears %d times in %s. Include more surrounding lines so it is unique.", c, rel(p))
@@ -234,7 +238,7 @@ func wsTool(name, root, path, content, oldText, newText, query, command string, 
 		if strings.TrimSpace(command) == "" {
 			return "", errors.New("empty command")
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+		ctx, cancel := context.WithTimeout(parent, 120*time.Second)
 		defer cancel()
 		var cmd *exec.Cmd
 		if runtime.GOOS == "windows" {
@@ -244,9 +248,13 @@ func wsTool(name, root, path, content, oldText, newText, query, command string, 
 		}
 		cmd.Dir = root
 		hide(cmd)
+		stopWith(cmd)
 		var buf capBuf
 		cmd.Stdout, cmd.Stderr = &buf, &buf
 		err := cmd.Run()
+		if errors.Is(err, exec.ErrWaitDelay) { // it finished; something it started is still open
+			err = nil
+		}
 		out := string(buf.b)
 		if buf.full {
 			out += "\n…[output truncated]"

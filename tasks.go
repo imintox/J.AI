@@ -278,6 +278,7 @@ func runTask(t *task) ([]map[string]any, error) {
 			name, args := tc.Function.Name, tc.Function.Arguments
 			var res string
 			var err error
+			began := time.Now()
 			switch name {
 			case "web_search":
 				q, _ := args["query"].(string)
@@ -293,7 +294,7 @@ func runTask(t *task) ([]map[string]any, error) {
 				res, st = "Error: "+err.Error(), "error"
 			}
 			msgs = append(msgs, map[string]any{"role": "tool", "tool_name": name, "content": res})
-			calls = append(calls, map[string]any{"id": randHex(6), "fname": name, "tool": name, "args": args, "status": st, "result": res})
+			calls = append(calls, map[string]any{"id": randHex(6), "fname": name, "tool": name, "args": args, "status": st, "result": res, "ms": time.Since(began).Milliseconds()})
 		}
 		am["calls"] = calls
 		out = append(out, am)
